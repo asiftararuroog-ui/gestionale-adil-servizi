@@ -1,730 +1,566 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gestionale Adil Servizi</title>
+<meta name="theme-color" content="#0a2540">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href='data:application/manifest+json,{"name":"Gestionale Adil Servizi","short_name":"Adil CAF","start_url":"./","display":"standalone","background_color":"#0a2540","theme_color":"#0a2540","icons":[{"src":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjMyIiBmaWxsPSIjMGEyNTQwIi8+PHRleHQgeD0iOTYiIHk9IjEyNSIgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iOTAiIGZvbnQtd2VpZ2h0PSJib2xkIiBmaWxsPSIjOGZkM2ZmIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5BUzwvdGV4dD48L3N2Zz4=","sizes":"192x192","type":"image/svg+xml"}]}'>
+
+<meta name="claude:search" content="Gestionale interno per operatori di un ufficio CAF e patronato: anagrafica clienti, pratiche con stato e checklist documenti, appuntamenti, cassa con ricevute, cose da fare, messaggi WhatsApp pronti e strumenti come verifica codice fiscale e calcolo reddito. Pannello di amministrazione con menu laterale blu scuro, schede e tabelle. Simile a un piccolo CRM o software gestionale da ufficio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,Arial,sans-serif;background:#f1f5f9;color:#0f172a;font-size:15px}
-header{background:#0b2a5b;color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-header h1{font-size:18px;margin:0}
-nav button{background:transparent;border:1px solid #6b8cc7;color:#fff;padding:7px 12px;border-radius:8px;cursor:pointer;margin-left:4px;font:inherit}
-nav button.on{background:#fff;color:#0b2a5b}
-main{padding:14px;max-width:1200px;margin:auto}
-.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:12px}
-.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:6px 0}
-.col{flex:1;min-width:220px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
-.stat{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px}
-.stat b{font-size:20px;display:block}
-input,select,textarea{width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;margin:3px 0 8px;background:#fff}
-label{font-size:13px;color:#475569}
-button.btn{background:#1d4ed8;color:#fff;border:0;padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit;margin:2px 0}
-button.sec{background:#e2e8f0;color:#0f172a}
-button.wa{background:#16a34a}
-button.del{background:#dc2626}
-.item{padding:9px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent;margin-bottom:4px}
-.item:hover{background:#eef2ff}
-.item.sel{background:#dbeafe;border-color:#93c5fd}
-.muted{color:#64748b;font-size:13px}
-.bar{height:8px;background:#e2e8f0;border-radius:6px;overflow:hidden;margin:6px 0}
-.bar i{display:block;height:100%;background:#16a34a}
-.over{color:#dc2626;font-weight:bold}
-.pr{border-left:4px solid #1d4ed8;padding-left:12px;margin:14px 0}
-label.chk{display:flex;gap:8px;align-items:center;padding:3px 0;color:#0f172a;font-size:14px}
-label.chk input{width:auto;margin:0}
-h2{font-size:17px;margin:14px 0 8px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-td,th{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left}
-tr.link{cursor:pointer}
-tr.link:hover{background:#eef2ff}
-.log{background:#f8fafc;border-radius:8px;padding:6px 10px;margin:4px 0;font-size:13px}
-.warn{background:#fef9c3;border:1px solid #facc15}
-.cfbad{border-color:#dc2626!important;background:#fee2e2!important}
-.cfmsg{font-size:12px;margin-top:-4px;margin-bottom:8px}
-.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:8px 14px;border-radius:8px;display:none;max-width:92vw;text-align:center;z-index:9}
-#receipt{display:none}
-#receipt table td{border:1px solid #999}
-@media(max-width:700px){.col{min-width:100%}}
-@media print{
-  body *{visibility:hidden}
-  #receipt,#receipt *{visibility:visible}
-  #receipt{display:block;position:absolute;left:0;top:0;width:100%;padding:24px;color:#000;background:#fff}
-  .toast{display:none!important}
-}
+:root{color-scheme:light dark;--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--warn:#e8930c;--ok:#1f9d63;--bg:light-dark(#fff,#071b30);--card:light-dark(#fff,#0d2a48);--line:light-dark(#d6e0ea,#1e4266);--ink:light-dark(#0a2540,#e8f3ff);--mut:light-dark(#4f6378,#9db4cc);--pri:light-dark(#0a2540,#8fd3ff);--prit:light-dark(#fff,#0a2540);--soft:light-dark(#eef6fd,#10324f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Hanken Grotesk',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0 0 12px}h2{font-size:22px;font-weight:600}h3{font-size:17px;font-weight:700}
+button,input,select,textarea{font:inherit;color:var(--ink)}
+button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button.pri{background:var(--pri);color:var(--prit);border-color:transparent;font-weight:600}
+button.sm{min-height:38px;padding:0 10px;font-size:14px}button.dan{color:var(--pink)}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+pre,.scroll{overflow-x:auto}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-<header>
-  <h1>📁 Gestionale Adil Servizi</h1>
-  <nav>
-    <button data-tab="oggi" class="on">Oggi</button>
-    <button data-tab="clienti">Clienti</button>
-    <button data-tab="pratiche">Pratiche</button>
-    <button data-tab="cassa">Cassa</button>
-    <button data-tab="backup">Backup</button>
-  </nav>
-</header>
-<main id="app"></main>
-<div class="toast" id="toast"></div>
-<div id="receipt"></div>
+<style>
+#app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+aside{background:var(--sea);color:#fff;position:sticky;top:0;height:100vh;padding:22px 12px;display:flex;flex-direction:column;gap:14px}
+.brand b{display:block;font-size:24px;font-weight:300;letter-spacing:-.01em}.brand span{font-size:13px;color:var(--sky)}
+#menu{display:flex;flex-direction:column;gap:2px}
+#menu button{background:none;border:0;color:#d4e8fb;text-align:start;display:flex;justify-content:space-between;align-items:center;gap:8px;white-space:nowrap}
+#menu button:hover{background:#12355a}#menu button.on{background:var(--sky);color:var(--sea);font-weight:700}
+#menu i{font-style:normal;background:var(--pink);color:#fff;border-radius:99px;font-size:12px;padding:1px 8px}
+.stor{margin-top:auto;font-size:13px;color:#9fc3e4}
+@media(max-width:860px){#app{grid-template-columns:minmax(0,1fr)}aside{position:sticky;z-index:20;height:auto;padding:8px;flex-direction:row}.brand,.stor{display:none}#menu{flex-direction:row;overflow-x:auto;scroll-snap-type:x proximity}#menu button{flex:none}}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:22px 24px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:clamp(28px,4vw,44px);font-weight:300;margin:0;flex:1 1 220px}
+.srch{position:relative;flex:1 1 260px;max-width:420px}
+#qres{position:absolute;top:48px;left:0;right:0;background:var(--card);border:1px solid var(--line);border-radius:10px;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#qres button{display:block;width:100%;text-align:start;border:0;border-radius:0;background:none}#qres button:hover{background:var(--soft)}
+#demo{background:var(--pink);color:#fff;padding:8px 24px;font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#demo button{min-height:34px;background:#fff;color:var(--sea);border:0}
+main{padding:20px 24px 60px;max-width:1240px}
+</style>
+<div id="app">
+<aside><div class="brand"><b>Gestionale</b><span id="uff">ADIL SERVIZI</span></div><nav id="menu" aria-label="Sezioni"></nav><div class="stor" id="stor"></div></aside>
+<div>
+<header><h1 id="vt">Riepilogo</h1><div class="srch"><input id="q" type="search" placeholder="Cerca cliente, codice fiscale, telefono…" aria-label="Cerca" autocomplete="off"><div id="qres" hidden></div></div><button class="pri" data-a="quick">+ Nuovo</button></header>
+<div id="demo" hidden>Stai guardando dati di esempio inventati. <button data-a="nodemo">Cancella i dati di esempio</button></div>
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--sea);color:#fff;border-radius:12px;padding:16px}.kpi b{display:block;font-size:clamp(24px,2.4vw,36px);white-space:nowrap;font-weight:300;line-height:1.1}.kpi span{font-size:14px;color:var(--sky)}.kpi.al{background:var(--pink)}.kpi.al span{color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}.grid .card{margin:0}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:14px;margin:6px 0}.bar div{height:14px;border-radius:4px}
+.li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line);flex-wrap:wrap}.li:first-of-type{border-top:0}
+.mut{color:var(--mut);font-size:14px}.empty{color:var(--mut);font-size:15px;padding:8px 0}
+.b{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--soft)}
+.b.r{background:var(--pink);color:#fff}.b.y{background:var(--warn);color:#fff}.b.g{background:var(--ok);color:#fff}
+.bar-tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}.bar-tools input,.bar-tools select{width:auto;flex:1 1 180px}
+table{width:100%;border-collapse:collapse}th{text-align:start;font-size:13px;color:var(--mut);font-weight:600;padding:8px}td{padding:9px 8px;border-top:1px solid var(--line);vertical-align:middle}
+td select{min-height:38px;padding:4px 8px;font-size:15px;width:auto}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.tot{font-size:30px;font-weight:300}
+</style>
+<main id="main"></main>
+</div></div>
+<style>
+#ov{position:fixed;inset:0;background:rgba(5,15,30,.6);display:grid;place-items:start center;overflow:auto;padding:28px 12px;z-index:50}
+#md{background:var(--card);border-radius:14px;width:min(780px,100%);padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}.w{grid-column:1/-1}
+.fl span{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}.fl em{color:var(--pink);font-size:13px;font-style:normal}
+.btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 14px}legend{font-weight:700;padding:0 6px}
+.ck{display:flex;gap:10px;align-items:center;min-height:36px}.ck input{width:22px;min-height:22px;height:22px;flex:none}
+.det{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:4px 16px;margin-bottom:14px}.det div span{display:block;font-size:13px;color:var(--mut)}
+.ric{border:2px solid var(--sea);border-radius:10px;padding:22px;background:#fff;color:#0a2540}.ric .big{font-size:34px;font-weight:700}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--sea);color:#fff;padding:10px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#toast button{min-height:34px;background:var(--sky);color:var(--sea);border:0;font-weight:700}
+@media print{body *{visibility:hidden}#ricb,#ricb *{visibility:visible}#ricb{position:absolute;left:0;top:0;width:100%;border:0}}
+</style>
+<div id="ov" hidden><div id="md" role="dialog" aria-modal="true"></div></div>
+<div id="toast" hidden></div>
 
 <script>
-const KEY = 'adilGestionale_clean';
-const KEY_OLD = ['adilGestionale_v2', 'adilGestionale_v1'];
-const STATI = ['Da iniziare', 'In lavorazione', 'In attesa documenti', 'Inviata', 'Completata'];
-const METODI = ['Contanti', 'POS / Carta', 'Bonifico'];
-const LINGUE = ['Italiano', 'English', 'Urdu', 'العربية', 'Français', 'Español'];
-const DOC_FIELDS = [['permessoScad', 'Permesso di soggiorno'], ['passaportoScad', 'Passaporto'], ['cartaScad', "Carta d'identità"]];
-const TIPI = {
-  'Decreto Flussi colf/badanti': ['Passaporto del lavoratore', 'SPID del datore di lavoro', "Documento d'identità del datore", 'CU del datore', "Contratto d'affitto (dati catastali)"],
-  'Decreto Flussi ditta': ['Passaporto del lavoratore', 'Visura camerale e DURC', 'Documento del legale rappresentante', 'Modello Unico e bilancio', 'Proposta di contratto', 'Marca da bollo 16 €'],
-  'Ricongiungimento familiare': ['Permesso di soggiorno del richiedente', 'Passaporto del familiare', 'Certificati legalizzati e tradotti', 'Redditi (CU / 730)', "Idoneità alloggiativa e contratto d'affitto"],
-  'Cittadinanza': ['Passaporto e permesso di soggiorno', 'Atto di nascita legalizzato e tradotto', 'Certificato penale legalizzato', 'Certificato lingua italiana B1', 'Redditi ultimi 3 anni', 'SPID'],
-  'Idoneità alloggiativa': ['Documento e permesso di soggiorno', "Contratto d'affitto registrato", 'Dati catastali / planimetria'],
-  'Comunicazione di ospitalità': ["Documento di chi ospita", "Passaporto/permesso dell'ospitato", 'Indirizzo e data di inizio'],
-  'ISEE ordinario': ['Documenti di tutti i familiari', 'Saldi e giacenze conti al 31/12', "Contratto d'affitto registrato", 'Visure immobili e targhe auto'],
-  '730': ['Documento e tessera sanitaria', 'Certificazione Unica (CU)', 'Spese mediche', 'Affitto o mutuo', "Dichiarazione dell'anno precedente"],
-  'NASpI': ['Documento e codice fiscale', 'Lettera di licenziamento o dimissioni', 'UNILAV di cessazione', 'Ultime buste paga', 'IBAN'],
-  'Assegno Unico': ['Documenti dei genitori', 'Codici fiscali dei figli', 'IBAN', 'ISEE (facoltativo)'],
-  'Cambio residenza': ['Documento e permesso di soggiorno', "Contratto d'affitto o dichiarazione di ospitalità", 'Dati dei familiari'],
-  'Tessera sanitaria / ASL': ['Documento', 'Codice fiscale', 'Modulo ASL compilato'],
-  'Traduzioni': ['Documento originale da tradurre', "Documento d'identità del cliente", 'Recapito per la consegna'],
-  'Altra pratica': []
-};
-const TIPO_LIST = Object.keys(TIPI);
+{
+const K='adil_gestionale_v1';
+const STATI=['Da iniziare','Attesa documenti','In lavorazione','Inviata','Completata','Annullata'];
+const CHIUSI=['Completata','Annullata'];
+const SC={'Da iniziare':'#8a9bb0','Attesa documenti':'#ff5c8a','In lavorazione':'#e8930c','Inviata':'#3a8dde','Completata':'#1f9d63','Annullata':'#5b6b7d'};
+const TIPI_TXT=`730 / Dichiarazione dei redditi | Documento d'identità; Codice fiscale; CU (Certificazione Unica); Spese mediche e farmacia; Spese scuola e sport figli; Contratto d'affitto o interessi mutuo; 730 dell'anno precedente
+ISEE (DSU) | Documento d'identità; Codici fiscali di tutti i familiari; Saldo e giacenza media dei conti al 31/12; Contratto d'affitto registrato; Redditi (CU, 730); Targhe dei veicoli
+Assegno Unico | Documento d'identità; Codici fiscali dei figli; IBAN; ISEE valido
+NASpI / Disoccupazione | Documento d'identità; Permesso di soggiorno; Lettera di licenziamento o fine contratto; Ultime buste paga; IBAN
+Rinnovo permesso di soggiorno | Passaporto; Permesso in scadenza; 4 foto tessera; Contratto di lavoro; Ultime buste paga; CU o 730; Contratto d'alloggio o idoneità; Marca da bollo 16 €; Bollettino postale
+Cittadinanza | Passaporto; Permesso o carta di soggiorno; Atto di nascita tradotto e legalizzato; Certificato penale del paese d'origine; Certificato di lingua italiana B1; Redditi degli ultimi 3 anni; Ricevuta contributo 250 €; Marca da bollo 16 €; SPID
+Ricongiungimento familiare | Passaporto del richiedente; Permesso di soggiorno; Idoneità alloggiativa; Contratto d'alloggio; Redditi (CU, 730, buste paga); Passaporti dei familiari; Certificati di famiglia tradotti; Marca da bollo 16 €
+Decreto flussi | Passaporto del lavoratore; Documenti del datore di lavoro; Asseverazione; Proposta di contratto; Idoneità alloggiativa; SPID del datore
+Comunicazione di ospitalità | Documento dell'ospitante; Passaporto dell'ospite; Contratto o titolo dell'alloggio
+Idoneità alloggiativa | Documento d'identità; Contratto d'affitto o atto di proprietà; Planimetria; Visura catastale
+Lettera d'invito | Passaporto dell'invitato; Documento dell'invitante; Prova dell'alloggio; Redditi dell'invitante
+Colf / lavoro domestico | Documento del datore; Documento del lavoratore; Codici fiscali; Dati del contratto
+Dimissioni telematiche | Documento d'identità; Dati del datore di lavoro; SPID
+Residenza / cambio indirizzo | Documento d'identità; Permesso di soggiorno; Contratto d'affitto o dichiarazione ospitante
+Tessera sanitaria / ASL | Documento d'identità; Permesso di soggiorno; Codice fiscale; Autocertificazione residenza
+Altro | Documento d'identità`;
+const TPL_DEF=[
+{nome:'Pratica pronta',testo:'Buongiorno {nome}, la sua pratica "{pratica}" è pronta. Può passare in ufficio a ritirarla.\n{ufficio} – {indirizzo}'},
+{nome:'Documenti mancanti',testo:'Buongiorno {nome}, per la pratica "{pratica}" ci mancano ancora questi documenti:\n{mancanti}\nPer favore li porti in ufficio appena può. Grazie!\n{ufficio}'},
+{nome:'Promemoria appuntamento',testo:'Buongiorno {nome}, le ricordiamo l\'appuntamento del {data} alle ore {ora} presso {ufficio}, {indirizzo}. Se non può venire ci avvisi. Grazie!'},
+{nome:'Permesso in scadenza',testo:'Buongiorno {nome}, il suo permesso di soggiorno scade il {scadenza}. Venga in ufficio per preparare il rinnovo in tempo.\n{ufficio}'},
+{nome:'Pratica inviata',testo:'Buongiorno {nome}, abbiamo inviato la sua pratica "{pratica}". La avviseremo appena ci sono novità.\n{ufficio}'},
+{nome:'Documenti mancanti (English)',testo:'Hello {nome}, for your "{pratica}" application we still need these documents:\n{mancanti}\nPlease bring them to our office as soon as possible. Thank you!\n{ufficio}'},
+{nome:'Pratica pronta (English)',testo:'Hello {nome}, your "{pratica}" application is ready. You can visit our office to collect it.\n{ufficio} – {indirizzo}'},
+{nome:'Documenti mancanti (Urdu)',testo:'السلام علیکم {nome}، آپ کی "{pratica}" درخواست کے لیے یہ دستاویزات ابھی باقی ہیں:\n{mancanti}\nبراہ کرم جلد از جلد دفتر لے آئیں۔ شکریہ!\n{ufficio}'},
+{nome:'Pratica pronta (Urdu)',testo:'السلام علیکم {nome}، آپ کی "{pratica}" درخواست تیار ہے۔ آپ دفتر سے وصول کر سکتے ہیں۔\n{ufficio} – {indirizzo}'},
+{nome:'Documenti mancanti (العربية)',testo:'مرحبا {nome}، لطلب "{pratica}" ما زالت هذه المستندات مطلوبة:\n{mancanti}\nيرجى إحضارها إلى المكتب في أقرب وقت. شكرا!\n{ufficio}'},
+{nome:'Pratica pronta (العربية)',testo:'مرحبا {nome}، طلبك "{pratica}" جاهز. يمكنك الحضور إلى المكتب لاستلامه.\n{ufficio} – {indirizzo}'},
+{nome:'Documenti mancanti (Français)',testo:'Bonjour {nome}, pour votre dossier "{pratica}", il manque encore ces documents :\n{mancanti}\nMerci de les apporter au bureau dès que possible.\n{ufficio}'},
+{nome:'Documenti mancanti (Español)',testo:'Hola {nome}, para su trámite "{pratica}" todavía faltan estos documentos:\n{mancanti}\nPor favor tráigalos a la oficina lo antes posible. ¡Gracias!\n{ufficio}'}];
 
-/* Messaggi WhatsApp nelle lingue dei clienti */
-const MSG = {
-  'Italiano': {
-    missing: (n, t, d) => `Buongiorno ${n}, per la pratica "${t}" ci mancano questi documenti:\n${d}\n\nGrazie, Adil Servizi`,
-    ready: (n, t, pr, s) => `Buongiorno ${n}, la sua pratica "${t}" è stata completata / inviata.\nNumero di protocollo: ${pr || 'in corso'}\nSaldo residuo: ${s}\n\nGrazie, Adil Servizi`,
-    pay: (n, t, s) => `Buongiorno ${n}, per la pratica "${t}" resta da saldare ${s}.\nPuò passare in ufficio e pagare con POS o bonifico.\n\nGrazie, Adil Servizi`,
-    doc: (n, doc, data) => `Buongiorno ${n}, il suo ${doc} scade il ${data}. La invitiamo a rinnovarlo in tempo: possiamo aiutarla in ufficio.\n\nAdil Servizi`
-  },
-  'English': {
-    missing: (n, t, d) => `Hello ${n}, for your "${t}" application we still need these documents:\n${d}\n\nThank you, Adil Servizi`,
-    ready: (n, t, pr, s) => `Hello ${n}, your "${t}" application has been completed / submitted.\nProtocol number: ${pr || 'in progress'}\nBalance due: ${s}\n\nThank you, Adil Servizi`,
-    pay: (n, t, s) => `Hello ${n}, a balance of ${s} is still due for your "${t}" application.\nYou can pay at the office by card or bank transfer.\n\nThank you, Adil Servizi`,
-    doc: (n, doc, data) => `Hello ${n}, your ${doc} expires on ${data}. Please renew it in time; we can help you at the office.\n\nAdil Servizi`
-  },
-  'Urdu': {
-    missing: (n, t, d) => `السلام علیکم ${n}، آپ کی "${t}" درخواست کے لیے یہ دستاویزات ابھی باقی ہیں:\n${d}\n\nشکریہ، Adil Servizi`,
-    ready: (n, t, pr, s) => `السلام علیکم ${n}، آپ کی "${t}" درخواست مکمل ہو چکی ہے / جمع کرا دی گئی ہے۔\nپروٹوکول نمبر: ${pr || 'جاری ہے'}\nباقی رقم: ${s}\n\nشکریہ، Adil Servizi`,
-    pay: (n, t, s) => `السلام علیکم ${n}، "${t}" درخواست کی باقی رقم ${s} ہے۔\nآپ دفتر میں کارڈ یا بینک ٹرانسفر سے ادائیگی کر سکتے ہیں۔\n\nشکریہ، Adil Servizi`,
-    doc: (n, doc, data) => `السلام علیکم ${n}، آپ کا ${doc} ${data} کو ختم ہو رہا ہے۔ براہ کرم وقت پر تجدید کروائیں؛ ہم دفتر میں آپ کی مدد کر سکتے ہیں۔\n\nAdil Servizi`
-  },
-  'العربية': {
-    missing: (n, t, d) => `مرحبا ${n}، لطلب "${t}" ما زالت هذه المستندات مطلوبة:\n${d}\n\nشكرا، Adil Servizi`,
-    ready: (n, t, pr, s) => `مرحبا ${n}، تم إكمال طلب "${t}" / تم إرساله.\nرقم البروتوكول: ${pr || 'قيد المعالجة'}\nالمبلغ المتبقي: ${s}\n\nشكرا، Adil Servizi`,
-    pay: (n, t, s) => `مرحبا ${n}، المبلغ المتبقي لطلب "${t}" هو ${s}.\nيمكنك الدفع في المكتب بالبطاقة أو التحويل البنكي.\n\nشكرا، Adil Servizi`,
-    doc: (n, doc, data) => `مرحبا ${n}، تنتهي صلاحية ${doc} بتاريخ ${data}. يرجى تجديده في الوقت المناسب، ونحن نساعدك في المكتب.\n\nAdil Servizi`
-  },
-  'Français': {
-    missing: (n, t, d) => `Bonjour ${n}, pour votre dossier "${t}", il manque encore ces documents :\n${d}\n\nMerci, Adil Servizi`,
-    ready: (n, t, pr, s) => `Bonjour ${n}, votre dossier "${t}" est terminé / a été envoyé.\nNuméro de protocole : ${pr || 'en cours'}\nSolde restant : ${s}\n\nMerci, Adil Servizi`,
-    pay: (n, t, s) => `Bonjour ${n}, il reste ${s} à payer pour votre dossier "${t}".\nVous pouvez payer au bureau par carte ou virement.\n\nMerci, Adil Servizi`,
-    doc: (n, doc, data) => `Bonjour ${n}, votre ${doc} expire le ${data}. Pensez à le renouveler à temps ; nous pouvons vous aider au bureau.\n\nAdil Servizi`
-  },
-  'Español': {
-    missing: (n, t, d) => `Hola ${n}, para su trámite "${t}" todavía faltan estos documentos:\n${d}\n\nGracias, Adil Servizi`,
-    ready: (n, t, pr, s) => `Hola ${n}, su trámite "${t}" está terminado / ha sido enviado.\nNúmero de protocolo: ${pr || 'en curso'}\nSaldo pendiente: ${s}\n\nGracias, Adil Servizi`,
-    pay: (n, t, s) => `Hola ${n}, queda pendiente un saldo de ${s} para su trámite "${t}".\nPuede pagar en la oficina con tarjeta o transferencia.\n\nGracias, Adil Servizi`,
-    doc: (n, doc, data) => `Hola ${n}, su ${doc} vence el ${data}. Le recomendamos renovarlo a tiempo; podemos ayudarle en la oficina.\n\nAdil Servizi`
+const F={
+clienti:[['cognome','Cognome','text',1],['nome','Nome','text',1],['sesso','Sesso','select',0,['','M','F']],['nascita','Data di nascita','date'],['luogo','Luogo di nascita','text'],['naz','Nazionalità','text'],['cf','Codice fiscale','cf'],['tel','Telefono (anche estero, con prefisso)','tel'],['email','Email','email'],['ind','Indirizzo (via e numero)','text'],['citta','Città e provincia','text'],['doc','Tipo di permesso/documento','select',0,['','Permesso di soggiorno','Carta di soggiorno (lungo periodo)','Ricevuta di rinnovo','Carta d\'identità','Passaporto','Altro']],['ndoc','Numero del documento','text'],['scad','Scadenza permesso/documento','date'],['note','Note','area']],
+pratiche:[['cliente','Cliente','cliente',1],['tipo','Tipo di pratica','tipo',1],['stato','Stato','select',0,STATI],['prio','Priorità','select',0,['Normale','Alta','Urgente']],['op','Operatore','op'],['apertura','Data di apertura','date'],['scad','Scadenza','date'],['prot','N° protocollo / ricevuta','text'],['prezzo','Prezzo concordato (€)','number'],['note','Note','area']],
+app:[['data','Data','date',1],['ora','Ora','time',1],['cliente','Cliente','cliente'],['libero','Oppure nome e telefono (se non è ancora cliente)','text'],['motivo','Motivo','text'],['op','Operatore','op'],['esito','Esito','select',0,['Da fare','Fatto','Non presentato','Annullato']]],
+cassa:[['data','Data','date',1],['cliente','Cliente','cliente'],['pratica','Pratica','pratica'],['importo','Importo (€)','number',1],['metodo','Metodo di pagamento','select',0,['Contanti','POS / carta','Bonifico','Altro']],['desc','Descrizione','text'],['op','Operatore','op']],
+todo:[['testo','Cosa fare','text',1],['scad','Entro il','date'],['op','Operatore','op'],['cliente','Cliente (facoltativo)','cliente']],
+tpl:[['nome','Nome del modello','text',1],['testo','Testo. Parole automatiche: {nome} {cognome} {pratica} {mancanti} {data} {ora} {scadenza} {ufficio} {indirizzo}','area',1]]};
+const TIT={clienti:'cliente',pratiche:'pratica',app:'appuntamento',cassa:'incasso',todo:'cosa da fare',tpl:'modello di messaggio'};
+const VIEWS=[['dashboard','Riepilogo'],['clienti','Clienti'],['pratiche','Pratiche'],['appuntamenti','Appuntamenti'],['cassa','Cassa e ricevute'],['attivita','Cose da fare'],['whatsapp','Messaggi WhatsApp'],['strumenti','Strumenti'],['cloud','Archivio & Cloud'],['impostazioni','Impostazioni']];
+
+const $=s=>document.querySelector(s);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const ad=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const pd=s=>{if(!s)return null;const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const fd=s=>{if(!s)return '';const[a,b,c]=s.split('-');return c+'/'+b+'/'+a};
+const days=s=>{const d=pd(s);return d?Math.round((d-pd(today()))/864e5):null};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>(+n||0).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const by=k=>(a,b)=>String(a[k]||'9999').localeCompare(String(b[k]||'9999'));
+const sum=(a,k)=>a.reduce((s,x)=>s+(+x[k]||0),0);
+const S={v:'dashboard',qc:'',ps:'',pst:'aperte',pt:'',po:'',af:'prossimi',cm:today().slice(0,7),tf:false,wc:'',wp:'',wt:''};
+let db,canStore=true;
+
+const tipi=()=>String(db.set.tipiTxt||'').split('\n').map(l=>l.split('|')).filter(p=>p[0].trim()).map(p=>({n:p[0].trim(),docs:(p[1]||'').split(';').map(x=>x.trim()).filter(Boolean)}));
+const cget=id=>db.clienti.find(c=>c.id===id);
+const pget=id=>db.pratiche.find(p=>p.id===id);
+const cn=c=>c?((c.cognome||'')+' '+(c.nome||'')).trim():'';
+const cnid=id=>{const c=cget(id);return c?cn(c):(id?'(cliente eliminato)':'')};
+const pagato=id=>sum(db.cassa.filter(c=>c.pratica===id),'importo');
+const residuo=p=>p.stato==='Annullata'?0:Math.max(0,(+p.prezzo||0)-pagato(p.id));
+const clientiOrd=()=>[...db.clienti].sort((a,b)=>cn(a).localeCompare(cn(b)));
+const docsOf=p=>{const t=tipi().find(x=>x.n===p.tipo);return t?t.docs:[]};
+const waNum=t=>{let n=String(t||'').replace(/[^\d+]/g,'');if(n.startsWith('+'))n=n.slice(1);if(n.startsWith('00'))n=n.slice(2);if(/^3\d{8,9}$/.test(n))n='39'+n;return n};
+const due=(s,warn=14,closed=false)=>{const d=days(s);if(d===null)return '';if(closed)return `<span class="b">${fd(s)}</span>`;if(d<0)return `<span class="b r">Scaduta ${fd(s)}</span>`;if(d===0)return `<span class="b r">Oggi</span>`;if(d<=warn)return `<span class="b y">${fd(s)} · tra ${d} gg</span>`;return `<span class="b">${fd(s)}</span>`};
+const stB=s=>`<span class="b" style="background:${SC[s]||'#8a9bb0'};color:#fff">${esc(s)}</span>`;
+
+function defSet(){return{ufficio:'ADIL SERVIZI CAF PATRONATO',indirizzo:'Via Milano 102/F, Brescia',tel:'',ops:['Adil','Arooj'],as:7002.97,tipiTxt:TIPI_TXT,sbUrl:'https://jxbwgvuednnriwrcmyaw.supabase.co',sbKey:'sb_publishable_hCfC80Clz8YpAM3IiYNKMw_xr4EoKXX',sbBucket:'client-docs',sbTableApp:'requests'}}
+function sample(){
+const c=[{id:'c1',cognome:'Khan',nome:'Imran',sesso:'M',naz:'Pakistan',tel:'3201234567',citta:'Brescia (BS)',doc:'Permesso di soggiorno',scad:ad(25)},
+{id:'c2',cognome:'Hossain',nome:'Rahim',sesso:'M',naz:'Bangladesh',tel:'3287654321',citta:'Brescia (BS)',doc:'Permesso di soggiorno',scad:ad(210)},
+{id:'c3',cognome:'El Amrani',nome:'Fatima',sesso:'F',naz:'Marocco',tel:'3471122334',citta:'Rezzato (BS)',doc:'Permesso di soggiorno',scad:ad(-3)},
+{id:'c4',cognome:'Singh',nome:'Gurpreet',sesso:'M',naz:'India',tel:'3389988776',citta:'Brescia (BS)',doc:'Carta di soggiorno (lungo periodo)'}];
+const p=[{id:'p1',cliente:'c1',tipo:'Rinnovo permesso di soggiorno',stato:'In lavorazione',prio:'Alta',op:'Adil',apertura:ad(-6),scad:ad(5),prezzo:120,docs:{'Passaporto':1,'Permesso in scadenza':1,'4 foto tessera':1,'Contratto di lavoro':1}},
+{id:'p2',cliente:'c2',tipo:'Ricongiungimento familiare',stato:'Attesa documenti',prio:'Normale',op:'Arooj',apertura:ad(-15),scad:ad(20),prezzo:250,docs:{'Passaporto del richiedente':1,'Permesso di soggiorno':1}},
+{id:'p3',cliente:'c3',tipo:'ISEE (DSU)',stato:'Completata',prio:'Normale',op:'Arooj',apertura:ad(-20),prezzo:0,docs:{}},
+{id:'p4',cliente:'c4',tipo:'Cittadinanza',stato:'Inviata',prio:'Normale',op:'Adil',apertura:ad(-60),prot:'K10/123456',prezzo:300,docs:{}},
+{id:'p5',cliente:'c1',tipo:'730 / Dichiarazione dei redditi',stato:'Da iniziare',prio:'Normale',op:'Arooj',apertura:ad(-1),scad:ad(40),prezzo:40,docs:{}}];
+const y=today().slice(0,4);
+return{clienti:c,pratiche:p,
+app:[{id:'a1',data:today(),ora:'10:30',cliente:'c2',motivo:'Porta i documenti per il ricongiungimento',op:'Arooj',esito:'Da fare'},{id:'a2',data:today(),ora:'15:00',libero:'Ali R. – 333 000 1111',motivo:'Informazioni decreto flussi',op:'Adil',esito:'Da fare'},{id:'a3',data:ad(1),ora:'09:30',cliente:'c4',motivo:'Aggiornamento cittadinanza',op:'Adil',esito:'Da fare'}],
+cassa:[{id:'k1',n:1,data:ad(-10),cliente:'c4',pratica:'p4',importo:300,metodo:'POS / carta',desc:'Cittadinanza',op:'Adil'},{id:'k2',n:2,data:ad(-2),cliente:'c1',pratica:'p1',importo:60,metodo:'Contanti',desc:'Acconto rinnovo permesso',op:'Adil'},{id:'k3',n:3,data:ad(-1),cliente:'c2',pratica:'p2',importo:100,metodo:'Contanti',desc:'Acconto ricongiungimento',op:'Arooj'}].map(k=>(k.data.slice(0,4)!==y&&(k.n=k.n),k)),
+todo:[{id:'t1',testo:'Chiamare la Prefettura per la pratica di Singh',scad:today(),op:'Adil'},{id:'t2',testo:'Comprare marche da bollo da 16 €',scad:ad(2),op:'Arooj'},{id:'t3',testo:'Archiviare i fogli ISEE della settimana',fatto:true}],
+tpl:[],set:defSet(),demo:true};}
+function load(){try{const s=localStorage.getItem(K);if(s)db=JSON.parse(s)}catch(e){canStore=false}
+if(!db)db=sample();for(const k of['clienti','pratiche','app','cassa','todo','tpl'])db[k]=db[k]||[];
+db.set=Object.assign(defSet(),db.set||{});
+if(!db.set.sbUrl)db.set.sbUrl='https://jxbwgvuednnriwrcmyaw.supabase.co';
+if(!db.set.sbKey)db.set.sbKey='sb_publishable_hCfC80Clz8YpAM3IiYNKMw_xr4EoKXX';
+if(!db.set.sbBucket||db.set.sbBucket==='documenti')db.set.sbBucket='client-docs';
+if(!db.set.sbTableApp||db.set.sbTableApp==='appuntamenti')db.set.sbTableApp='requests';
+if(!db.tpl.length)db.tpl=TPL_DEF.map(t=>({id:uid(),...t}))}
+function save(){try{localStorage.setItem(K,JSON.stringify(db));$('#stor').textContent='Dati salvati su questo computer · '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}catch(e){canStore=false;$('#stor').textContent='Attenzione: salvataggio non disponibile qui. Fai un backup.'}}
+
+
+let sbClient=null,sbUser=null;
+function getSB(){
+  if(!db.set.sbUrl||!db.set.sbKey||!window.supabase)return null;
+  if(!sbClient||sbClient._url!==db.set.sbUrl){
+    try{sbClient=window.supabase.createClient(db.set.sbUrl.trim(),db.set.sbKey.trim());sbClient._url=db.set.sbUrl}catch(e){return null}
   }
-};
-
-/* ---------- DATI ---------- */
-function normalizeDb(d) {
-  d = d || {};
-  d.clienti = Array.isArray(d.clienti) ? d.clienti : [];
-  d.compiti = Array.isArray(d.compiti) ? d.compiti : [];
-  d.pagamenti = Array.isArray(d.pagamenti) ? d.pagamenti : [];
-  d.lastBackup = d.lastBackup || '';
-  d.clienti.forEach(c => {
-    c.nome = c.nome || ''; c.telefono = c.telefono || ''; c.cf = c.cf || ''; c.email = c.email || '';
-    c.lingua = LINGUE.includes(c.lingua) ? c.lingua : 'Italiano'; c.note = c.note || '';
-    DOC_FIELDS.forEach(([k]) => c[k] = c[k] || '');
-    c.pratiche = Array.isArray(c.pratiche) ? c.pratiche : [];
-    c.pratiche.forEach(p => {
-      p.tipo = p.tipo || 'Altra pratica'; p.stato = p.stato || 'Da iniziare';
-      p.scadenza = p.scadenza || ''; p.importo = +p.importo || 0; p.pagato = +p.pagato || 0;
-      p.note = p.note || ''; p.log = Array.isArray(p.log) ? p.log : [];
-      p.docs = Array.isArray(p.docs) ? p.docs : [];
-      p.protocollo = p.protocollo || ''; p.numeroPortale = p.numeroPortale || '';
-    });
-  });
-  return d;
+  return sbClient;
 }
-function loadDb() {
-  for (const k of [KEY, ...KEY_OLD]) {
-    const raw = localStorage.getItem(k);
-    if (raw) { try { return normalizeDb(JSON.parse(raw)); } catch (e) {} }
-  }
-  return normalizeDb({});
+function slugFolder(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,48)||'senza_nome'}
+function praticaFolderPath(p){
+  const c=cget(p.cliente);
+  const cName=c?slugFolder(cn(c)+'_'+c.id.slice(-4)):slugFolder(p.cliente);
+  const sName=slugFolder(p.tipo);
+  return `clienti/${cName}/${sName}`;
 }
-let db = loadDb();
-
-let tab = 'oggi', selCli = null, search = '', pqSearch = '', pFiltro = '', pSort = 'scadenza';
-let cassaDay = isoLocal(), cassaMonth = isoLocal().slice(0, 7);
-
-/* ---------- UTILITÀ ---------- */
-const app = document.getElementById('app');
-const $ = id => document.getElementById(id);
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function isoLocal(d = new Date()) {
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-}
-const giorniDa = n => isoLocal(new Date(Date.now() + n * 864e5));
-const giorniA = s => Math.round((new Date(s + 'T00:00:00') - new Date(isoLocal() + 'T00:00:00')) / 864e5);
-const fmtDate = s => s ? s.split('-').reverse().join('/') : '—';
-const euro = n => (+n || 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
-const cur = () => db.clienti.find(c => c.id === selCli);
-const tutte = () => db.clienti.flatMap(c => c.pratiche.map(p => ({ c, p })));
-const mancanti = p => p.docs.filter(d => !d.ok).length;
-const saldo = p => Math.max(0, (+p.importo || 0) - (+p.pagato || 0));
-const sommaPag = arr => arr.reduce((s, x) => s + (+x.importo || 0), 0);
-function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
-function toast(msg, ms = 1800) {
-  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
-  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', ms);
-}
-function setNav(name) {
-  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
-}
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => { tab = b.dataset.tab; setNav(tab); render(); });
-function render() {
-  ({ oggi: vOggi, clienti: vClienti, pratiche: vPratiche, cassa: vCassa, backup: vBackup })[tab]();
-}
-function scarica(nome, testo, tipo) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([testo], { type: tipo })); a.download = nome; a.click();
-}
-function csv(headers, righe) {
-  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  return '\ufeff' + [headers.map(q).join(';'), ...righe.map(r => r.map(q).join(';'))].join('\n');
-}
-const CF_RE = /^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/;
-function cfCheck(v) {
-  if (!v) return { ok: true, msg: '' };
-  if (v.length !== 16) return { ok: false, msg: `Codice fiscale non valido: ha ${v.length} caratteri, ne servono 16` };
-  if (!CF_RE.test(v)) return { ok: false, msg: 'Formato del codice fiscale non corretto' };
-  return { ok: true, msg: 'Codice fiscale: formato corretto' };
-}
-
-/* ---------- WHATSAPP ---------- */
-function sendWA(kind, c, p, doc) {
-  const tel = (c.telefono || '').replace(/\D/g, '');
-  if (!tel) { alert('Inserisci il telefono del cliente, con il prefisso (es. 393331234567)'); return; }
-  const M = MSG[c.lingua] || MSG['Italiano'];
-  const n = c.nome || '';
-  let txt = '';
-  if (kind === 'missing') txt = M.missing(n, p.tipo, p.docs.filter(d => !d.ok).map(d => '- ' + d.nome).join('\n') || '- nessuno');
-  if (kind === 'ready') txt = M.ready(n, p.tipo, p.protocollo, euro(saldo(p)));
-  if (kind === 'pay') txt = M.pay(n, p.tipo, euro(saldo(p)));
-  if (kind === 'doc') txt = M.doc(n, doc.label, fmtDate(doc.date));
-  window.open(`https://wa.me/${tel}?text=${encodeURIComponent(txt)}`, '_blank');
-}
-
-/* ---------- RICEVUTA ---------- */
-function stampaRicevuta(c, p) {
-  const righe = p.docs.filter(d => !d.ok).map(d => `<li>${esc(d.nome)}</li>`).join('') || '<li>Nessuno</li>';
-  $('receipt').innerHTML = `
-    <div>
-      <h2 style="margin:0">Adil Servizi – CAF Patronato</h2>
-      <p class="muted" style="color:#333">Ricevuta del ${fmtDate(isoLocal())}</p>
-      <p><b>Cliente:</b> ${esc(c.nome)}<br>
-      <b>Pratica:</b> ${esc(p.tipo)}<br>
-      <b>Stato:</b> ${esc(p.stato)}${p.protocollo ? `<br><b>Protocollo:</b> ${esc(p.protocollo)}` : ''}</p>
-      <p><b>Documenti mancanti:</b></p><ul>${righe}</ul>
-      <table>
-        <tr><td>Importo concordato</td><td>${euro(p.importo)}</td></tr>
-        <tr><td>Già pagato</td><td>${euro(p.pagato)}</td></tr>
-        <tr><td><b>Saldo residuo</b></td><td><b>${euro(saldo(p))}</b></td></tr>
-      </table>
-      <p style="margin-top:30px">Firma ufficio: ____________________</p>
-      <p style="font-size:12px;border-top:1px solid #999;padding-top:8px">Via Milano 102/F, 25126 Brescia (BS) · +39 388 346 9308 · adil.servizi@gmail.com · P.IVA 04457420984</p>
-    </div>`;
-  window.print();
-}
-
-/* ---------- OGGI ---------- */
-function vOggi() {
-  const oggi = isoLocal();
-  const lim = giorniDa(7), lim60 = giorniDa(60);
-  const aperte = tutte().filter(x => x.p.stato !== 'Completata');
-  const incOggi = sommaPag(db.pagamenti.filter(x => x.data === oggi));
-  const daInc = tutte().reduce((s, x) => s + saldo(x.p), 0);
-  const scad = aperte.filter(x => x.p.scadenza && x.p.scadenza <= lim).sort((a, b) => a.p.scadenza.localeCompare(b.p.scadenza));
-  const rinnovi = [];
-  db.clienti.forEach(c => DOC_FIELDS.forEach(([k, label]) => {
-    if (c[k] && c[k] <= lim60) rinnovi.push({ c, k, label, date: c[k] });
-  }));
-  rinnovi.sort((a, b) => a.date.localeCompare(b.date));
-  const docsMancanti = aperte.filter(x => mancanti(x.p) > 0);
-  const compiti = db.compiti.filter(t => !t.fatto && (!t.scadenza || t.scadenza <= lim))
-    .sort((a, b) => (a.scadenza || '9999').localeCompare(b.scadenza || '9999'));
-  const giorniBk = db.lastBackup ? (Date.now() - new Date(db.lastBackup)) / 864e5 : 999;
-
-  app.innerHTML = `
-    ${giorniBk > 7 ? `<div class="card warn">⚠️ Non fai un backup da ${db.lastBackup ? Math.floor(giorniBk) + ' giorni' : 'mai'}. <button class="btn sec" data-goto="backup">Vai al backup</button></div>` : ''}
-    <div class="stats">
-      <div class="stat"><span class="muted">Clienti totali</span><b>${db.clienti.length}</b></div>
-      <div class="stat"><span class="muted">Pratiche aperte</span><b>${aperte.length}</b></div>
-      <div class="stat"><span class="muted">Incassato oggi</span><b>${euro(incOggi)}</b></div>
-      <div class="stat"><span class="muted">Da incassare</span><b>${euro(daInc)}</b></div>
-    </div>
-    <div class="card">
-      <h2 style="margin-top:0">⏰ Scadenze pratiche (entro 7 giorni)</h2>
-      ${scad.map(x => `<div class="item" data-open="${x.c.id}"><b>${esc(x.c.nome)}</b> — ${esc(x.p.tipo)} <span class="${x.p.scadenza < oggi ? 'over' : 'muted'}">· scade ${fmtDate(x.p.scadenza)}</span></div>`).join('') || '<p class="muted">Nessuna scadenza urgente.</p>'}
-    </div>
-    <div class="card">
-      <h2 style="margin-top:0">🪪 Rinnovi documenti (entro 60 giorni)</h2>
-      ${rinnovi.map(r => `
-        <div class="item" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
-          <span><b>${esc(r.c.nome)}</b> — ${r.label} scade ${fmtDate(r.date)}
-          <span class="${r.date < oggi ? 'over' : 'muted'}">(${r.date < oggi ? 'SCADUTO' : 'tra ' + giorniA(r.date) + ' giorni'})</span></span>
-          <button class="btn wa" data-wa-kind="doc" data-cid="${r.c.id}" data-doc="${r.k}">💬 Ricorda</button>
-        </div>`).join('') || '<p class="muted">Nessun documento in scadenza.</p>'}
-    </div>
-    <div class="card">
-      <h2 style="margin-top:0">📄 Pratiche con documenti mancanti</h2>
-      ${docsMancanti.map(x => `<div class="item" data-open="${x.c.id}"><b>${esc(x.c.nome)}</b> — ${esc(x.p.tipo)} <span class="muted">· ${mancanti(x.p)} mancanti · ${esc(x.p.stato)}</span></div>`).join('') || '<p class="muted">Nessuna pratica in sospeso.</p>'}
-    </div>
-    <div class="card">
-      <h2 style="margin-top:0">✅ Compiti di oggi</h2>
-      ${compiti.map(rigaCompito).join('') || '<p class="muted">Nessun compito urgente. 🎉</p>'}
-      <div class="row noprint">
-        <div class="col"><label>Nuovo compito</label><input id="tTit" placeholder="Es. Chiamare il cliente per il ricongiungimento"></div>
-        <div class="col"><label>Scadenza</label><input type="date" id="tDate"></div>
-        <button class="btn" id="addT">+ Aggiungi</button>
-      </div>
-    </div>`;
-}
-function rigaCompito(t) {
-  const scaduto = !t.fatto && t.scadenza && t.scadenza < isoLocal();
-  return `
-    <label class="chk" style="padding:8px 0;border-bottom:1px solid #f1f5f9">
-      <input type="checkbox" data-t="${t.id}" ${t.fatto ? 'checked' : ''}>
-      <span style="flex:1;${t.fatto ? 'text-decoration:line-through;color:#94a3b8' : ''}">
-        <b>${esc(t.titolo)}</b>
-        ${t.scadenza ? `<span class="${scaduto ? 'over' : 'muted'}"> · scade ${fmtDate(t.scadenza)}</span>` : ''}
-      </span>
-      <button class="btn del noprint" data-tdel="${t.id}" style="padding:4px 8px">✕</button>
-    </label>`;
-}
-
-/* ---------- CLIENTI ---------- */
-function vClienti() {
-  app.innerHTML = `
-    <div class="row" style="align-items:flex-start">
-      <div class="col card noprint">
-        <input id="q" placeholder="🔎 Cerca nome, telefono, codice fiscale..." value="${esc(search)}">
-        <button class="btn" id="nuovo">+ Nuovo cliente</button>
-        <div id="lista" style="margin-top:10px"></div>
-      </div>
-      <div class="col" id="det"></div>
-    </div>`;
-  renderLista();
-  vDetail();
-}
-function renderLista() {
-  const el = $('lista'); if (!el) return;
-  const q = search.toLowerCase();
-  const lista = db.clienti
-    .filter(c => (c.nome + ' ' + c.telefono + ' ' + c.cf).toLowerCase().includes(q))
-    .sort((a, b) => a.nome.localeCompare(b.nome));
-  el.innerHTML = lista.map(c => `
-    <div class="item ${selCli === c.id ? 'sel' : ''}" data-id="${c.id}">
-      <b>${esc(c.nome) || '(senza nome)'}</b><br>
-      <span class="muted">${esc(c.telefono)} · ${c.pratiche.length} pratiche</span>
-    </div>`).join('') || '<p class="muted">Nessun cliente trovato.</p>';
-}
-function vDetail() {
-  const det = $('det'); if (!det) return;
-  const c = cur();
-  if (!c) { det.innerHTML = '<div class="card muted">Seleziona un cliente o creane uno nuovo.</div>'; return; }
-  const cf = cfCheck(c.cf);
-  det.innerHTML = `
-    <div class="card">
-      <h2 style="margin-top:0">${esc(c.nome)}</h2>
-      <div class="row">
-        <div class="col"><label>Nome e cognome</label><input data-f="nome" value="${esc(c.nome)}"></div>
-        <div class="col"><label>Telefono (con prefisso, es. 393331234567)</label><input data-f="telefono" value="${esc(c.telefono)}"></div>
-      </div>
-      <div class="row">
-        <div class="col"><label>Codice fiscale</label>
-          <input data-f="cf" class="${cf.ok ? '' : 'cfbad'}" value="${esc(c.cf)}" maxlength="20">
-          <div class="cfmsg" data-cfmsg style="color:${cf.ok ? '#16a34a' : '#dc2626'}">${esc(cf.msg)}</div>
-        </div>
-        <div class="col"><label>Email</label><input data-f="email" value="${esc(c.email)}"></div>
-      </div>
-      <div class="row">
-        <div class="col"><label>Permesso di soggiorno: scadenza</label><input type="date" data-f="permessoScad" value="${esc(c.permessoScad)}"></div>
-        <div class="col"><label>Passaporto: scadenza</label><input type="date" data-f="passaportoScad" value="${esc(c.passaportoScad)}"></div>
-        <div class="col"><label>Carta d'identità: scadenza</label><input type="date" data-f="cartaScad" value="${esc(c.cartaScad)}"></div>
-      </div>
-      <div class="row">
-        <div class="col"><label>Lingua preferita del cliente</label>
-          <select data-f="lingua">${LINGUE.map(l => `<option ${l === c.lingua ? 'selected' : ''}>${l}</option>`).join('')}</select>
-        </div>
-      </div>
-      <label>Note</label>
-      <textarea rows="2" data-f="note">${esc(c.note)}</textarea>
-      <p class="muted">Le modifiche si salvano da sole.</p>
-      <div class="noprint">
-        <button class="btn del" id="delCli">Elimina cliente</button>
-      </div>
-    </div>
-    <div class="card">
-      <div class="row" style="justify-content:space-between">
-        <b>Pratiche</b>
-        <div class="noprint">
-          <select id="newTipo" style="width:auto">${TIPO_LIST.map(t => `<option>${esc(t)}</option>`).join('')}</select>
-          <button class="btn" id="addPr">+ Aggiungi pratica</button>
-        </div>
-      </div>
-      ${c.pratiche.map(p => praticaHTML(p)).join('') || '<p class="muted">Nessuna pratica ancora.</p>'}
-    </div>`;
-}
-function praticaHTML(p) {
-  const tot = p.docs.length, ok = p.docs.filter(d => d.ok).length;
-  const pct = tot ? Math.round(ok / tot * 100) : 0;
-  return `
-    <div class="pr" data-pr="${p.id}">
-      <b>${esc(p.tipo)}</b>
-      <div class="row">
-        <div class="col"><label>Stato</label>
-          <select data-pf="stato">${STATI.map(s => `<option ${s === p.stato ? 'selected' : ''}>${s}</option>`).join('')}</select>
-        </div>
-        <div class="col"><label>Scadenza</label><input type="date" data-pf="scadenza" value="${esc(p.scadenza)}"></div>
-      </div>
-      <div class="row">
-        <div class="col"><label>Importo concordato (€)</label><input type="number" step="0.01" data-pf="importo" data-num value="${p.importo}"></div>
-        <div class="col"><label>Già pagato (€)</label><p style="margin:10px 0"><b>${euro(p.pagato)}</b></p></div>
-        <div class="col"><label>Saldo residuo</label><p style="margin:10px 0"><b>${euro(saldo(p))}</b></p></div>
-      </div>
-      <div class="row noprint" style="background:#f8fafc;border-radius:8px;padding:8px">
-        <div class="col"><label>Registra incasso (€)</label><input type="number" step="0.01" data-payamt placeholder="0,00"></div>
-        <div class="col"><label>Metodo</label><select data-paymet>${METODI.map(m => `<option>${m}</option>`).join('')}</select></div>
-        <button class="btn wa" data-pay>💶 Registra incasso</button>
-      </div>
-      <div class="bar"><i style="width:${pct}%"></i></div>
-      <p class="muted">Documenti: ${ok} di ${tot} (${pct}%)</p>
-      ${p.docs.map((d, i) => `<label class="chk"><input type="checkbox" data-doc="${i}" ${d.ok ? 'checked' : ''}> ${esc(d.nome)}</label>`).join('')}
-      <div class="row noprint" style="margin-top:6px">
-        <div class="col"><input data-newdoc placeholder="Aggiungi un documento in più..."></div>
-        <button class="btn sec" data-adddoc>+ Documento</button>
-      </div>
-      <div class="row">
-        <div class="col"><label>Protocollo / Ricevuta</label><input data-pf="protocollo" value="${esc(p.protocollo)}"></div>
-        <div class="col"><label>Numero pratica portale</label><input data-pf="numeroPortale" value="${esc(p.numeroPortale)}"></div>
-      </div>
-      <div class="row noprint">
-        <button class="btn" data-wa-kind="missing">💬 Chiedi documenti</button>
-        <button class="btn wa" data-wa-kind="ready">✅ Conferma / Pronta</button>
-        <button class="btn wa" data-wa-kind="pay">💰 Ricorda saldo</button>
-        <button class="btn sec" data-receipt>🖨️ Stampa Ricevuta Cliente</button>
-      </div>
-      <label style="display:block;margin-top:10px">Storico</label>
-      ${p.log.slice().reverse().map(l => `<div class="log"><b>${esc(l.data)}</b> ${esc(l.testo)}</div>`).join('') || '<p class="muted">Nessuna voce.</p>'}
-      <div class="row noprint">
-        <div class="col"><input data-newlog placeholder="Es. Inviato al Comune, chiamato il cliente..."></div>
-        <button class="btn sec" data-addlog>+ Storico</button>
-      </div>
-      <label>Note pratica</label>
-      <textarea rows="2" data-pf="note">${esc(p.note)}</textarea>
-      <button class="btn del noprint" data-delpr>Elimina pratica</button>
-    </div>`;
-}
-
-/* ---------- PRATICHE ---------- */
-function vPratiche() {
-  app.innerHTML = `
-    <div class="card noprint">
-      <div class="row">
-        <div class="col"><input id="pq" placeholder="🔎 Cerca cliente o pratica..." value="${esc(pqSearch)}"></div>
-        <div class="col"><select id="pstato" style="width:100%">
-          <option value="">Tutti gli stati</option>
-          ${STATI.map(s => `<option ${s === pFiltro ? 'selected' : ''}>${s}</option>`).join('')}
-        </select></div>
-        <div class="col"><select id="psort" style="width:100%">
-          <option value="scadenza" ${pSort === 'scadenza' ? 'selected' : ''}>Ordina per scadenza</option>
-          <option value="cliente" ${pSort === 'cliente' ? 'selected' : ''}>Ordina per cliente</option>
-        </select></div>
-        <button class="btn sec" id="csv">⬇️ Esporta Excel (CSV)</button>
-      </div>
-    </div>
-    <div class="card" id="ptab"></div>`;
-  renderPratiche();
-}
-function renderPratiche() {
-  const el = $('ptab'); if (!el) return;
-  const q = pqSearch.toLowerCase();
-  let righe = tutte()
-    .filter(x => !pFiltro || x.p.stato === pFiltro)
-    .filter(x => (x.c.nome + ' ' + x.p.tipo + ' ' + x.p.protocollo).toLowerCase().includes(q));
-  righe = pSort === 'cliente'
-    ? righe.sort((a, b) => a.c.nome.localeCompare(b.c.nome))
-    : righe.sort((a, b) => (a.p.scadenza || '9999').localeCompare(b.p.scadenza || '9999'));
-  el.innerHTML = righe.length ? `
-    <table>
-      <tr><th>Cliente</th><th>Pratica</th><th>Stato</th><th>Scadenza</th><th>Da incassare</th><th>Docs mancanti</th><th>Protocollo</th></tr>
-      ${righe.map(x => `
-        <tr class="link" data-open="${x.c.id}">
-          <td>${esc(x.c.nome)}</td><td>${esc(x.p.tipo)}</td><td>${esc(x.p.stato)}</td>
-          <td class="${x.p.scadenza && x.p.scadenza < isoLocal() && x.p.stato !== 'Completata' ? 'over' : ''}">${fmtDate(x.p.scadenza)}</td>
-          <td>${euro(saldo(x.p))}</td><td>${mancanti(x.p)}</td><td>${esc(x.p.protocollo) || '—'}</td>
-        </tr>`).join('')}
-    </table>` : '<p class="muted">Nessuna pratica.</p>';
-}
-
-/* ---------- CASSA ---------- */
-function vCassa() {
-  const dayRows = db.pagamenti.filter(x => x.data === cassaDay).sort((a, b) => (a.ora || '').localeCompare(b.ora || ''));
-  const perMetodo = METODI.map(m => ({ m, t: sommaPag(dayRows.filter(x => x.metodo === m)) }));
-  const monthRows = db.pagamenti.filter(x => (x.data || '').startsWith(cassaMonth));
-  const perTipo = {};
-  monthRows.forEach(x => { perTipo[x.tipo] = (perTipo[x.tipo] || 0) + (+x.importo || 0); });
-  const coda = tutte().filter(x => saldo(x.p) > 0).sort((a, b) => saldo(b.p) - saldo(a.p));
-
-  app.innerHTML = `
-    <div class="card noprint">
-      <div class="row">
-        <div class="col"><label>Giorno</label><input type="date" id="cday" value="${cassaDay}"></div>
-        <div class="col"><label>Mese</label><input type="month" id="cmonth" value="${cassaMonth}"></div>
-        <button class="btn sec" id="cassaCsv">⬇️ Esporta Cassa (CSV)</button>
-      </div>
-    </div>
-    <div class="stats">
-      <div class="stat"><span class="muted">Totale del giorno</span><b>${euro(sommaPag(dayRows))}</b></div>
-      ${perMetodo.map(x => `<div class="stat"><span class="muted">${x.m}</span><b>${euro(x.t)}</b></div>`).join('')}
-    </div>
-    <div class="card">
-      <h2 style="margin-top:0">🧾 Incassi del giorno ${fmtDate(cassaDay)}</h2>
-      ${dayRows.map(x => `<div class="log"><b>${esc(x.ora || '')}</b> ${esc(x.clienteNome)} — ${esc(x.tipo)} · ${esc(x.metodo)} · <b>${euro(x.importo)}</b></div>`).join('') || '<p class="muted">Nessun incasso registrato in questo giorno.</p>'}
-    </div>
-    <div class="card">
-      <h2 style="margin-top:0">📅 Riepilogo mese ${esc(cassaMonth)}</h2>
-      <p><b>Totale mese: ${euro(sommaPag(monthRows))}</b></p>
-      ${Object.keys(perTipo).sort().map(t => `<div class="log">${esc(t)}: <b>${euro(perTipo[t])}</b></div>`).join('') || '<p class="muted">Nessun incasso in questo mese.</p>'}
-    </div>
-    <div class="card">
-      <h2 style="margin-top:0">💶 Da incassare</h2>
-      ${coda.map(({ c, p }) => `
-        <div class="item" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
-          <span><b>${esc(c.nome)}</b> — ${esc(p.tipo)} <span class="over">· ${euro(saldo(p))}</span></span>
-          <button class="btn wa" data-wa-kind="pay" data-cid="${c.id}" data-pid="${p.id}">💬 Ricorda saldo</button>
-        </div>`).join('') || '<p class="muted">Nessun saldo da incassare. 🎉</p>'}
-    </div>`;
-}
-
-/* ---------- BACKUP ---------- */
-function vBackup() {
-  app.innerHTML = `
-    <div class="card">
-      <h2 style="margin-top:0">💾 Backup dei dati</h2>
-      <p class="muted">I dati restano solo in questo browser su questo PC. Fai un backup ogni settimana e conservalo in un posto sicuro. Il backup contiene clienti, pratiche, compiti e storico incassi.</p>
-      <button class="btn" id="exp">Scarica backup (JSON)</button>
-      <h2>📥 Ripristina backup</h2>
-      <p class="muted">Attenzione: il ripristino sostituisce i dati attuali. Funziona anche con i backup delle versioni precedenti.</p>
-      <input type="file" id="impFile" accept=".json,application/json">
-    </div>`;
-}
-
-/* ---------- HELPER ---------- */
-function praticaDa(el) {
-  const c = cur(); const box = el.closest('[data-pr]');
-  return c && box ? c.pratiche.find(x => x.id === box.dataset.pr) : null;
-}
-function setField(t) {
-  if (t.dataset.f && cur()) {
-    let v = t.value;
-    if (t.dataset.f === 'cf') {
-      v = v.toUpperCase().replace(/\s/g, '');
-      if (t.value !== v) t.value = v;
-      const res = cfCheck(v);
-      t.classList.toggle('cfbad', !res.ok);
-      const msg = document.querySelector('[data-cfmsg]');
-      if (msg) { msg.textContent = res.msg; msg.style.color = res.ok ? '#16a34a' : '#dc2626'; }
-    }
-    cur()[t.dataset.f] = v; save();
-    if (t.dataset.f === 'nome') renderLista();
-    return;
-  }
-  if (t.dataset.pf) {
-    const p = praticaDa(t); if (!p) return;
-    p[t.dataset.pf] = t.dataset.num !== undefined ? (parseFloat(t.value) || 0) : t.value;
-    save();
-  }
-}
-
-/* ---------- EVENTI ---------- */
-app.addEventListener('click', e => {
-  const t = e.target;
-
-  const item = t.closest('.item[data-id]');
-  if (item) { selCli = item.dataset.id; renderLista(); vDetail(); return; }
-
-  const open = t.closest('[data-open]');
-  if (open) { selCli = open.dataset.open; tab = 'clienti'; setNav('clienti'); render(); return; }
-
-  const go = t.closest('[data-goto]');
-  if (go) { tab = go.dataset.goto; setNav(tab); render(); return; }
-
-  const wa = t.closest('[data-wa-kind]');
-  if (wa) {
-    const kind = wa.dataset.waKind;
-    let c = cur(), p = praticaDa(wa);
-    if (kind === 'doc') {
-      c = db.clienti.find(x => x.id === wa.dataset.cid);
-      const f = DOC_FIELDS.find(([k]) => k === wa.dataset.doc);
-      if (c && f) sendWA('doc', c, null, { label: f[1], date: c[f[0]] });
-      return;
-    }
-    if (wa.dataset.cid) { c = db.clienti.find(x => x.id === wa.dataset.cid); p = c && c.pratiche.find(x => x.id === wa.dataset.pid); }
-    if (c && p) sendWA(kind, c, p);
-    return;
-  }
-
-  const rec = t.closest('[data-receipt]');
-  if (rec) { const c = cur(), p = praticaDa(rec); if (c && p) stampaRicevuta(c, p); return; }
-
-  if (t.id === 'nuovo') {
-    const c = { id: uid(), nome: 'Nuovo cliente', telefono: '', cf: '', email: '', lingua: 'Italiano', note: '',
-      permessoScad: '', passaportoScad: '', cartaScad: '', pratiche: [] };
-    db.clienti.push(c); selCli = c.id; save(); tab = 'clienti'; setNav('clienti'); render(); toast('Cliente creato');
-    return;
-  }
-
-  if (t.id === 'delCli' && cur()) {
-    if (!confirm('Eliminare questo cliente e tutte le sue pratiche? Gli incassi già registrati restano in Cassa.')) return;
-    db.clienti = db.clienti.filter(c => c.id !== selCli);
-    selCli = null; save(); renderLista(); vDetail(); return;
-  }
-
-  if (t.id === 'addPr' && cur()) {
-    const tipo = $('newTipo').value;
-    cur().pratiche.push({ id: uid(), tipo, stato: 'Da iniziare', scadenza: '', importo: 0, pagato: 0, note: '',
-      log: [], protocollo: '', numeroPortale: '', docs: (TIPI[tipo] || []).map(n => ({ nome: n, ok: false })) });
-    save(); renderLista(); vDetail(); return;
-  }
-
-  const del = t.closest('[data-delpr]');
-  if (del && cur()) {
-    if (!confirm('Eliminare questa pratica? Gli incassi già registrati restano in Cassa.')) return;
-    const id = del.closest('[data-pr]').dataset.pr;
-    cur().pratiche = cur().pratiche.filter(p => p.id !== id);
-    save(); renderLista(); vDetail(); return;
-  }
-
-  if (t.closest('[data-adddoc]')) {
-    const p = praticaDa(t); const inp = t.closest('[data-pr]').querySelector('[data-newdoc]');
-    if (p && inp.value.trim()) { p.docs.push({ nome: inp.value.trim(), ok: false }); save(); vDetail(); }
-    return;
-  }
-
-  if (t.closest('[data-addlog]')) {
-    const p = praticaDa(t); const inp = t.closest('[data-pr]').querySelector('[data-newlog]');
-    if (p && inp.value.trim()) { p.log.push({ data: isoLocal(), testo: inp.value.trim() }); save(); vDetail(); }
-    return;
-  }
-
-  if (t.closest('[data-pay]') && cur()) {
-    const c = cur(), p = praticaDa(t), box = t.closest('[data-pr]');
-    const importo = parseFloat(box.querySelector('[data-payamt]').value) || 0;
-    const metodo = box.querySelector('[data-paymet]').value;
-    if (!p) return;
-    if (importo <= 0) { toast('Inserisci un importo maggiore di zero'); return; }
-    const ora = new Date().toTimeString().slice(0, 5);
-    p.pagato = (+p.pagato || 0) + importo;
-    db.pagamenti.push({ id: uid(), data: isoLocal(), ora, clienteId: c.id, clienteNome: c.nome, praticaId: p.id,
-      tipo: p.tipo, importo, metodo });
-    p.log.push({ data: isoLocal(), testo: `Incasso ${euro(importo)} (${metodo})` });
-    save(); vDetail(); toast('Incasso registrato: ' + euro(importo));
-    return;
-  }
-
-  const tdel = t.closest('[data-tdel]');
-  if (tdel) { db.compiti = db.compiti.filter(x => x.id !== tdel.dataset.tdel); save(); render(); return; }
-
-  if (t.id === 'addT') {
-    const titolo = $('tTit').value.trim();
-    if (!titolo) return;
-    db.compiti.push({ id: uid(), titolo, scadenza: $('tDate').value, fatto: false });
-    save(); render(); return;
-  }
-
-  if (t.id === 'csv') {
-    scarica('pratiche-' + isoLocal() + '.csv', csv(
-      ['Cliente', 'Telefono', 'Pratica', 'Stato', 'Scadenza', 'Importo', 'Pagato', 'Da incassare', 'Documenti mancanti', 'Protocollo', 'Numero portale'],
-      tutte().map(({ c, p }) => [c.nome, c.telefono, p.tipo, p.stato, p.scadenza, p.importo, p.pagato, saldo(p), mancanti(p), p.protocollo, p.numeroPortale])
-    ), 'text/csv');
-    return;
-  }
-
-  if (t.id === 'cassaCsv') {
-    scarica('cassa-' + isoLocal() + '.csv', csv(
-      ['Data', 'Ora', 'Cliente', 'Pratica', 'Metodo', 'Importo'],
-      db.pagamenti.slice().sort((a, b) => (a.data + (a.ora || '')).localeCompare(b.data + (b.ora || '')))
-        .map(x => [x.data, x.ora, x.clienteNome, x.tipo, x.metodo, x.importo])
-    ), 'text/csv');
-    return;
-  }
-
-  if (t.id === 'exp') {
-    db.lastBackup = new Date().toISOString(); save();
-    scarica('backup-gestionale-' + isoLocal() + '.json', JSON.stringify(db, null, 2), 'application/json');
-    return;
-  }
-});
-
-app.addEventListener('input', e => {
-  const t = e.target;
-  if (t.id === 'q') { search = t.value; renderLista(); return; }
-  if (t.id === 'pq') { pqSearch = t.value; renderPratiche(); return; }
-  if (t.dataset.f || t.dataset.pf) { setField(t); }
-});
-
-app.addEventListener('change', e => {
-  const t = e.target;
-  if (t.id === 'pstato') { pFiltro = t.value; renderPratiche(); return; }
-  if (t.id === 'psort') { pSort = t.value; renderPratiche(); return; }
-  if (t.id === 'cday') { cassaDay = t.value || isoLocal(); vCassa(); return; }
-  if (t.id === 'cmonth') { cassaMonth = t.value || isoLocal().slice(0, 7); vCassa(); return; }
-  if (t.dataset.f || (t.dataset.pf === 'stato')) {
-    setField(t);
-    if (t.dataset.pf === 'stato') toast('Stato aggiornato');
-    return;
-  }
-  if (t.dataset.doc !== undefined) {
-    const p = praticaDa(t); if (p) { p.docs[t.dataset.doc].ok = t.checked; save(); vDetail(); }
-    return;
-  }
-  if (t.dataset.t) {
-    const task = db.compiti.find(x => x.id === t.dataset.t);
-    if (task) { task.fatto = t.checked; save(); render(); }
-    return;
-  }
-  if (t.id === 'impFile' && t.files[0]) {
-    const r = new FileReader();
-    r.onload = () => {
-      try {
-        const d = JSON.parse(r.result);
-        if (!d || (!Array.isArray(d.clienti) && !Array.isArray(d.compiti))) throw new Error('formato');
-        if (!confirm('Ripristinare il backup? I dati attuali verranno sostituiti.')) return;
-        db = normalizeDb(d);
-        db.lastBackup = new Date().toISOString(); selCli = null; save();
-        toast('Backup ripristinato'); render();
-      } catch (err) { alert('File di backup non valido.'); }
+async function compressImage(file,maxW=1400,quality=0.72){
+  if(!file.type.startsWith('image/'))return file;
+  return new Promise(res=>{
+    const img=new Image();
+    img.onload=()=>{
+      let w=img.width,h=img.height;
+      if(w>maxW){h=Math.round(h*maxW/w);w=maxW}
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      cv.toBlob(b=>res(b?new File([b],file.name.replace(/\.\w+$/,'.jpg'),{type:'image/jpeg'}):file),'image/jpeg',quality);
     };
-    r.readAsText(t.files[0]);
+    img.onerror=()=>res(file);
+    img.src=URL.createObjectURL(file);
+  });
+}
+async function syncPushCloud(){
+  const sb=getSB();if(!sb)return toast('Configura prima Supabase in Archivio & Cloud');
+  try{
+    const payload={id:'main',data:db,updated_at:new Date().toISOString()};
+    const {error}=await sb.from('gestionale_sync').upsert(payload,{onConflict:'id'});
+    if(error)throw error;
+    toast('Dati salvati sul Cloud (Supabase)');
+  }catch(e){toast('Errore sync Cloud: '+(e.message||e))}
+}
+async function syncPullCloud(){
+  const sb=getSB();if(!sb)return toast('Configura prima Supabase in Archivio & Cloud');
+  try{
+    const {data,error}=await sb.from('gestionale_sync').select('data').eq('id','main').single();
+    if(error)throw error;
+    if(data&&data.data&&data.data.clienti){db=data.data;load2();save();render();toast('Dati aggiornati dal Cloud!')}
+    else toast('Nessun dato trovato nel Cloud');
+  }catch(e){toast('Errore download Cloud: '+(e.message||e))}
+}
+async function importWebAppuntamenti(){
+  const sb=getSB();if(!sb)return toast('Configura prima Supabase in Archivio & Cloud');
+  const tbl=(db.set.sbTableApp||'requests').trim();
+  try{
+    const {data,error}=await sb.from(tbl).select('*').order('created_at',{ascending:false}).limit(100);
+    if(error)throw error;
+    if(!data||!data.length)return toast('Nessun nuovo appuntamento trovato in "'+tbl+'"');
+    let added=0;
+    data.forEach(row=>{
+      const webId='web_'+row.id;
+      if(db.app.some(a=>a.id===webId))return;
+      const nome=(row.nome||row.name||row.cliente_nome||'').trim();
+      const tel=(row.telefono||row.phone||row.tel||'').trim();
+      db.app.push({
+        id:webId,
+        data:row.data||row.date||today(),
+        ora:row.ora||row.time||'09:00',
+        libero:(nome+(tel?' – '+tel:'')).trim()||'Prenotazione Web',
+        motivo:row.servizio||row.service||row.motivo||'Richiesta da www.adilservizi.it',
+        op:row.operatore||'',
+        esito:row.stato||row.esito||'Da fare',
+        webFiles:row.allegati||row.files||row.images||[]
+      });
+      added++;
+    });
+    save();render();
+    toast(added?`Importati ${added} nuovi appuntamenti da www.adilservizi.it`:'Tutti gli appuntamenti web sono già importati');
+  }catch(e){toast('Errore lettura tabella "'+tbl+'": '+(e.message||e))}
+}
+async function uploadPraticaFile(praticaId,fileInput){
+  const file=fileInput.files[0];if(!file)return;
+  const p=pget(praticaId);if(!p)return;
+  const compressed=await compressImage(file);
+  const folder=praticaFolderPath(p);
+  const fname=Date.now()+'_'+slugFolder(compressed.name.replace(/\.\w+$/,''))+'.'+(compressed.name.split('.').pop()||'jpg');
+  const fullPath=`${folder}/${fname}`;
+  p.files=p.files||[];
+  const sb=getSB();
+  if(sb){
+    try{
+      const bucket=(db.set.sbBucket||'client-docs').trim();
+      const {error}=await sb.storage.from(bucket).upload(fullPath,compressed,{upsert:true});
+      if(error)throw error;
+      const {data:pub}=sb.storage.from(bucket).getPublicUrl(fullPath);
+      p.files.push({name:file.name,path:fullPath,url:pub?.publicUrl||'',size:compressed.size,ts:today(),cloud:true});
+      save();render();toast(`Caricato in ${folder} (${Math.round(compressed.size/1024)} KB)`);
+      return;
+    }catch(e){toast('Upload Cloud fallito (salvato solo in elenco locale): '+(e.message||e))}
   }
-});
+  p.files.push({name:file.name,path:fullPath,url:'',size:compressed.size,ts:today(),cloud:false});
+  save();render();toast(`Pronto per cartella: ${fullPath} (${Math.round(compressed.size/1024)} KB)`);
+}
 
-render();
+let tt;
+function toast(m,undo){const t=$('#toast');t.innerHTML=esc(m)+(undo?' <button id="undo">Annulla</button>':'');t.hidden=false;if(undo)$('#undo').onclick=()=>{undo();t.hidden=true};clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?7000:2500)}
+function modal(h){$('#md').innerHTML=h;$('#ov').hidden=false;const f=$('#md').querySelector('input,select,textarea');if(f)f.focus()}
+function closeM(){$('#ov').hidden=true;$('#md').innerHTML=''}
+function ask(msg,ok,lbl='Elimina'){modal(`<h2>Sei sicuro?</h2><p>${msg}</p><div class="btns"><button data-a="close">No, torna indietro</button><button class="pri" id="yes">${lbl}</button></div>`);$('#yes').onclick=()=>{closeM();ok()}}
+
+function cfCheck(cf){cf=String(cf||'').toUpperCase().trim();if(/^\d{11}$/.test(cf))return{ok:true,prov:true};
+if(!/^[A-Z]{6}[\dLMNPQRSTUV]{2}[A-EHLMPRST][\dLMNPQRSTUV]{2}[A-Z][\dLMNPQRSTUV]{3}[A-Z]$/.test(cf))return{ok:false,why:'Formato sbagliato (devono essere 16 caratteri)'};
+const od=[1,0,5,7,9,13,15,17,19,21,2,4,18,20,11,3,6,8,12,14,16,10,22,25,24,23];let s=0;
+for(let i=0;i<15;i++){const ch=cf[i],v=/\d/.test(ch)?+ch:ch.charCodeAt(0)-65;s+=i%2===0?od[v]:v}
+if(String.fromCharCode(65+s%26)!==cf[15])return{ok:false,why:'L\'ultima lettera (di controllo) non torna: c\'è un errore di battitura'};
+const om='LMNPQRSTUV',dec=x=>x.replace(/[LMNPQRSTUV]/g,c=>om.indexOf(c));
+const yy=+dec(cf.slice(6,8)),mm='ABCDEHLMPRST'.indexOf(cf[8])+1;let gg=+dec(cf.slice(9,11));const sex=gg>40?'F':'M';if(gg>40)gg-=40;
+const cy=+today().slice(2,4),year=(yy>cy?1900:2000)+yy;const com=cf[11]+dec(cf.slice(12,15));
+return{ok:true,nascita:`${year}-${String(mm).padStart(2,'0')}-${String(gg).padStart(2,'0')}`,sex,estero:cf[11]==='Z',com}}
+
+function nav(){const t=today();const cnt={pratiche:db.pratiche.filter(p=>!CHIUSI.includes(p.stato)).length,attivita:db.todo.filter(x=>!x.fatto&&x.scad&&x.scad<=t).length,appuntamenti:db.app.filter(a=>a.data===t&&a.esito==='Da fare').length};
+$('#menu').innerHTML=VIEWS.map(([k,l])=>`<button data-a="go" data-x="${k}" class="${S.v===k?'on':''}">${l}${cnt[k]?`<i>${cnt[k]}</i>`:''}</button>`).join('');
+$('#uff').textContent=db.set.ufficio;$('#demo').hidden=!db.demo}
+function go(v){S.v=v;try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}catch(e){}render();window.scrollTo(0,0)}
+function render(){nav();$('#vt').textContent=VIEWS.find(x=>x[0]===S.v)[1];$('#main').innerHTML=V[S.v]();L[S.v]&&L[S.v]()}
+
+const V={},L={};
+V.dashboard=()=>{const t=today(),open=db.pratiche.filter(p=>!CHIUSI.includes(p.stato));
+const appO=db.app.filter(a=>a.data===t).sort(by('ora'));const mese=t.slice(0,7);
+const incM=sum(db.cassa.filter(c=>(c.data||'').startsWith(mese)),'importo'),incO=sum(db.cassa.filter(c=>c.data===t),'importo');
+const daInc=db.pratiche.reduce((s,p)=>s+residuo(p),0);
+const scP=open.filter(p=>p.scad&&days(p.scad)<=14).sort(by('scad'));
+const perm=db.clienti.filter(c=>c.scad&&days(c.scad)<=60).sort(by('scad'));
+const attD=db.pratiche.filter(p=>p.stato==='Attesa documenti');
+const td=db.todo.filter(x=>!x.fatto).sort(by('scad')).slice(0,6);
+const mx=Math.max(1,...STATI.map(s=>db.pratiche.filter(p=>p.stato===s).length));
+const li=(arr,f,e)=>arr.length?arr.map(f).join(''):`<div class="empty">${e}</div>`;
+return `<div class="kpis">
+<div class="kpi"><b>${appO.length}</b><span>Appuntamenti oggi</span></div>
+<div class="kpi"><b>${open.length}</b><span>Pratiche aperte</span></div>
+<div class="kpi ${scP.length?'al':''}"><b>${scP.length}</b><span>Pratiche in scadenza (14 gg)</span></div>
+<div class="kpi ${perm.length?'al':''}"><b>${perm.length}</b><span>Permessi in scadenza (60 gg)</span></div>
+<div class="kpi"><b>${eur(incO)}</b><span>Incassato oggi · mese ${eur(incM)}</span></div>
+<div class="kpi"><b>${eur(daInc)}</b><span>Ancora da incassare</span></div></div>
+<div class="grid">
+<div class="card"><h3>Appuntamenti di oggi</h3>${li(appO,a=>`<div class="li"><span><b>${esc(a.ora)}</b> ${esc(a.cliente?cnid(a.cliente):a.libero)} <span class="mut">· ${esc(a.motivo)}</span></span>${a.esito==='Da fare'?'<span class="b y">Da fare</span>':`<span class="b">${esc(a.esito)}</span>`}</div>`,'Nessun appuntamento oggi.')}<div class="btns"><button class="sm" data-a="new" data-x="app">+ Appuntamento</button></div></div>
+<div class="card"><h3>Pratiche con scadenza vicina</h3>${li(scP,p=>`<div class="li"><span><button class="sm" data-a="edit" data-x="pratiche" data-id="${p.id}">${esc(cnid(p.cliente))}</button> <span class="mut">${esc(p.tipo)}</span></span>${due(p.scad)}</div>`,'Nessuna scadenza nei prossimi 14 giorni.')}</div>
+<div class="card"><h3>Permessi di soggiorno in scadenza</h3>${li(perm,c=>`<div class="li"><span><button class="sm" data-a="scheda" data-id="${c.id}">${esc(cn(c))}</button></span><span class="acts">${due(c.scad,60)}<button class="sm" data-a="wa" data-id="${c.id}" data-t="Permesso in scadenza">WhatsApp</button></span></div>`,'Nessun permesso in scadenza nei prossimi 60 giorni.')}</div>
+<div class="card"><h3>In attesa di documenti</h3>${li(attD,p=>{const d=docsOf(p),h=d.filter(x=>(p.docs||{})[x]).length;return `<div class="li"><span><button class="sm" data-a="edit" data-x="pratiche" data-id="${p.id}">${esc(cnid(p.cliente))}</button> <span class="mut">${esc(p.tipo)} · ${h}/${d.length} documenti</span></span><button class="sm" data-a="wa" data-id="${p.cliente}" data-p="${p.id}" data-t="Documenti mancanti">Chiedi documenti</button></div>`},'Nessuna pratica ferma per documenti.')}</div>
+<div class="card"><h3>Cose da fare</h3>${li(td,x=>`<div class="li"><label class="ck"><input type="checkbox" data-c="todo" data-id="${x.id}"> ${esc(x.testo)}</label>${x.scad?due(x.scad,2):''}</div>`,'Tutto fatto!')}</div>
+<div class="card"><h3>Pratiche per stato</h3>${STATI.map(s=>{const n=db.pratiche.filter(p=>p.stato===s).length;return `<div class="bar"><span>${s}</span><div style="width:${n/mx*100}%;background:${SC[s]};min-width:${n?6:0}px"></div><b>${n}</b></div>`}).join('')}</div>
+</div>`};
+
+V.clienti=()=>`<div class="bar-tools"><input data-f="qc" value="${esc(S.qc)}" placeholder="Filtra per nome, codice fiscale, telefono, nazionalità…" aria-label="Filtra clienti"><button class="pri" data-a="new" data-x="clienti">+ Nuovo cliente</button><button data-a="csv" data-x="clienti">Esporta Excel (CSV)</button></div><div id="list"></div>`;
+L.clienti=()=>{const q=S.qc.toLowerCase();const r=clientiOrd().filter(c=>!q||[cn(c),c.cf,c.tel,c.naz,c.citta].join(' ').toLowerCase().includes(q));
+$('#list').innerHTML=r.length?`<div class="card"><table class="stack"><thead><tr><th>Cliente</th><th>Telefono</th><th>Codice fiscale</th><th>Nazionalità</th><th>Scad. permesso</th><th>Pratiche</th><th></th></tr></thead><tbody>${r.map(c=>`<tr><td><b>${esc(cn(c))}</b></td><td>${esc(c.tel)}</td><td>${esc(c.cf)}</td><td>${esc(c.naz)}</td><td>${due(c.scad,60)}</td><td>${db.pratiche.filter(p=>p.cliente===c.id).length}</td><td><div class="acts"><button class="sm pri" data-a="scheda" data-id="${c.id}">Scheda</button><button class="sm" data-a="wa" data-id="${c.id}">WhatsApp</button><button class="sm dan" data-a="del" data-x="clienti" data-id="${c.id}">Elimina</button></div></td></tr>`).join('')}</tbody></table></div><p class="mut">${r.length} clienti</p>`:'<div class="empty">Nessun cliente trovato.</div>'};
+
+V.pratiche=()=>`<div class="bar-tools"><input data-f="ps" value="${esc(S.ps)}" placeholder="Cerca cliente o protocollo…" aria-label="Cerca pratiche">
+<select data-f="pst" aria-label="Stato"><option value="aperte">Solo aperte</option><option value="">Tutti gli stati</option>${STATI.map(s=>`<option>${s}</option>`).join('')}</select>
+<select data-f="pt" aria-label="Tipo"><option value="">Tutti i tipi</option>${tipi().map(t=>`<option>${esc(t.n)}</option>`).join('')}</select>
+<select data-f="po" aria-label="Operatore"><option value="">Tutti gli operatori</option>${db.set.ops.map(o=>`<option>${esc(o)}</option>`).join('')}</select>
+<button class="pri" data-a="new" data-x="pratiche">+ Nuova pratica</button><button data-a="csv" data-x="pratiche">Esporta CSV</button></div><div id="list"></div>`;
+L.pratiche=()=>{for(const k of['pst','pt','po']){const e=document.querySelector(`[data-f="${k}"]`);if(e)e.value=S[k]}
+const q=S.ps.toLowerCase();const pr={Urgente:0,Alta:1,Normale:2};
+const r=db.pratiche.filter(p=>(S.pst==='aperte'?!CHIUSI.includes(p.stato):!S.pst||p.stato===S.pst)&&(!S.pt||p.tipo===S.pt)&&(!S.po||p.op===S.po)&&(!q||(cnid(p.cliente)+' '+(p.prot||'')+' '+p.tipo).toLowerCase().includes(q))).sort((a,b)=>(pr[a.prio]??2)-(pr[b.prio]??2)||by('scad')(a,b));
+$('#list').innerHTML=r.length?`<div class="card"><table class="stack"><thead><tr><th>Cliente</th><th>Pratica</th><th>Stato</th><th>Scadenza</th><th>Documenti</th><th>Operatore</th><th>Pagamento</th><th></th></tr></thead><tbody>${r.map(p=>{const d=docsOf(p),h=d.filter(x=>(p.docs||{})[x]).length,cl=CHIUSI.includes(p.stato);return `<tr><td><b>${esc(cnid(p.cliente))}</b>${p.prio!=='Normale'&&p.prio?` <span class="b ${p.prio==='Urgente'?'r':'y'}">${esc(p.prio)}</span>`:''}</td><td>${esc(p.tipo)}${p.prot?`<div class="mut">Prot. ${esc(p.prot)}</div>`:''}</td><td><select data-c="stato" data-id="${p.id}" aria-label="Stato">${STATI.map(s=>`<option${s===p.stato?' selected':''}>${s}</option>`).join('')}</select></td><td>${due(p.scad,14,cl)}</td><td>${d.length?`<span class="b ${h===d.length?'g':''}">${h}/${d.length}</span>`:''}</td><td>${esc(p.op)}</td><td>${+p.prezzo?`${eur(pagato(p.id))} di ${eur(p.prezzo)}`:''}</td><td><div class="acts"><button class="sm pri" data-a="edit" data-x="pratiche" data-id="${p.id}">Apri</button><button class="sm" data-a="wa" data-id="${p.cliente}" data-p="${p.id}">WhatsApp</button>${residuo(p)?`<button class="sm" data-a="incassa" data-id="${p.id}">Incassa</button>`:''}<button class="sm dan" data-a="del" data-x="pratiche" data-id="${p.id}">Elimina</button></div></td></tr>`}).join('')}</tbody></table></div><p class="mut">${r.length} pratiche</p>`:'<div class="empty">Nessuna pratica con questi filtri.</div>'};
+
+V.appuntamenti=()=>`<div class="bar-tools"><select data-f="af" aria-label="Periodo"><option value="prossimi">Da oggi in poi</option><option value="oggi">Solo oggi</option><option value="passati">Passati</option><option value="tutti">Tutti</option></select><button class="pri" data-a="new" data-x="app">+ Nuovo appuntamento</button></div><div id="list"></div>`;
+L.appuntamenti=()=>{const e=document.querySelector('[data-f="af"]');e.value=S.af;const t=today();
+let r=db.app.filter(a=>S.af==='tutti'||(S.af==='oggi'?a.data===t:S.af==='passati'?a.data<t:a.data>=t));
+r.sort((a,b)=>(a.data+a.ora).localeCompare(b.data+b.ora));if(S.af==='passati')r.reverse();
+const g={};r.forEach(a=>(g[a.data]=g[a.data]||[]).push(a));
+$('#list').innerHTML=r.length?Object.keys(g).map(d=>{const dd=days(d);const lab=dd===0?'Oggi':dd===1?'Domani':pd(d).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});return `<div class="card"><h3>${lab} <span class="mut">${fd(d)}</span></h3>${g[d].map(a=>`<div class="li"><span><b>${esc(a.ora)}</b> ${a.cliente?`<button class="sm" data-a="scheda" data-id="${a.cliente}">${esc(cnid(a.cliente))}</button>`:esc(a.libero)} <span class="mut">${esc(a.motivo)}${a.op?' · '+esc(a.op):''}</span></span><span class="acts"><select data-c="esito" data-id="${a.id}" aria-label="Esito">${['Da fare','Fatto','Non presentato','Annullato'].map(s=>`<option${s===a.esito?' selected':''}>${s}</option>`).join('')}</select>${a.cliente?`<button class="sm" data-a="wa" data-id="${a.cliente}" data-t="Promemoria appuntamento">Promemoria</button>`:''}<button class="sm" data-a="edit" data-x="app" data-id="${a.id}">Modifica</button><button class="sm dan" data-a="del" data-x="app" data-id="${a.id}">Elimina</button></span></div>`).join('')}</div>`}).join(''):'<div class="empty">Nessun appuntamento.</div>'};
+
+V.cassa=()=>{const t=today(),y=t.slice(0,4);return `<div class="kpis"><div class="kpi"><b>${eur(sum(db.cassa.filter(c=>c.data===t),'importo'))}</b><span>Oggi</span></div><div class="kpi"><b>${eur(sum(db.cassa.filter(c=>(c.data||'').startsWith(t.slice(0,7))),'importo'))}</b><span>Questo mese</span></div><div class="kpi"><b>${eur(sum(db.cassa.filter(c=>(c.data||'').startsWith(y)),'importo'))}</b><span>Anno ${y}</span></div><div class="kpi al"><b>${eur(db.pratiche.reduce((s,p)=>s+residuo(p),0))}</b><span>Da incassare</span></div></div>
+<div class="bar-tools"><input type="month" data-f="cm" value="${S.cm}" aria-label="Mese"><button class="pri" data-a="new" data-x="cassa">+ Nuovo incasso</button><button data-a="csv" data-x="cassa">Esporta CSV</button></div><div id="list"></div>`};
+L.cassa=()=>{const r=db.cassa.filter(c=>(c.data||'').startsWith(S.cm)).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+const met={};r.forEach(c=>met[c.metodo]=(met[c.metodo]||0)+(+c.importo||0));
+const di=db.pratiche.filter(p=>residuo(p)>0);
+$('#list').innerHTML=`<div class="card"><h3>Incassi del mese: ${eur(sum(r,'importo'))}</h3><p class="mut">${Object.entries(met).map(([k,v])=>esc(k)+' '+eur(v)).join(' · ')||'Nessun incasso'}</p>${r.length?`<table class="stack"><thead><tr><th>N°</th><th>Data</th><th>Cliente</th><th>Descrizione</th><th>Metodo</th><th>Importo</th><th></th></tr></thead><tbody>${r.map(c=>`<tr><td>${esc(c.n)}</td><td>${fd(c.data)}</td><td>${esc(cnid(c.cliente))}</td><td>${esc(c.desc||(pget(c.pratica)||{}).tipo)}</td><td>${esc(c.metodo)}</td><td><b>${eur(c.importo)}</b></td><td><div class="acts"><button class="sm pri" data-a="ric" data-id="${c.id}">Ricevuta</button><button class="sm" data-a="edit" data-x="cassa" data-id="${c.id}">Modifica</button><button class="sm dan" data-a="del" data-x="cassa" data-id="${c.id}">Elimina</button></div></td></tr>`).join('')}</tbody></table>`:''}</div>
+<div class="card"><h3>Clienti che devono ancora pagare</h3>${di.length?`<table class="stack"><thead><tr><th>Cliente</th><th>Pratica</th><th>Prezzo</th><th>Pagato</th><th>Resta</th><th></th></tr></thead><tbody>${di.map(p=>`<tr><td>${esc(cnid(p.cliente))}</td><td>${esc(p.tipo)}</td><td>${eur(p.prezzo)}</td><td>${eur(pagato(p.id))}</td><td><b>${eur(residuo(p))}</b></td><td><button class="sm pri" data-a="incassa" data-id="${p.id}">Incassa</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nessuno: tutti in regola.</div>'}</div>`};
+
+V.attivita=()=>`<div class="card"><form id="tq" class="bar-tools" style="margin:0"><input id="tqt" placeholder="Scrivi una cosa da fare e premi Invio…" aria-label="Cosa fare" style="flex:3 1 260px"><input id="tqd" type="date" aria-label="Entro il"><select id="tqo" aria-label="Operatore"><option value="">Operatore</option>${db.set.ops.map(o=>`<option>${esc(o)}</option>`).join('')}</select><button class="pri">Aggiungi</button></form></div>
+<div class="bar-tools"><label class="ck"><input type="checkbox" data-f="tf" ${S.tf?'checked':''}> Mostra anche quelle fatte</label></div><div id="list"></div>`;
+L.attivita=()=>{$('#tq').onsubmit=e=>{e.preventDefault();const v=$('#tqt').value.trim();if(!v)return $('#tqt').focus();db.todo.push({id:uid(),testo:v,scad:$('#tqd').value,op:$('#tqo').value});save();render();$('#tqt').focus()};
+const r=db.todo.filter(x=>S.tf||!x.fatto).sort((a,b)=>(a.fatto?1:0)-(b.fatto?1:0)||by('scad')(a,b));
+$('#list').innerHTML=r.length?`<div class="card">${r.map(x=>`<div class="li"><label class="ck"><input type="checkbox" data-c="todo" data-id="${x.id}" ${x.fatto?'checked':''}> <span style="${x.fatto?'text-decoration:line-through;opacity:.6':''}">${esc(x.testo)}${x.cliente?` <span class="mut">· ${esc(cnid(x.cliente))}</span>`:''}</span></label><span class="acts">${x.op?`<span class="b">${esc(x.op)}</span>`:''}${x.scad&&!x.fatto?due(x.scad,2):''}<button class="sm" data-a="edit" data-x="todo" data-id="${x.id}">Modifica</button><button class="sm dan" data-a="del" data-x="todo" data-id="${x.id}">Elimina</button></span></div>`).join('')}</div>`:'<div class="empty">Niente da fare. Ottimo lavoro!</div>'};
+
+V.whatsapp=()=>{if(!S.wt&&db.tpl[0])S.wt=db.tpl[0].id;const c=cget(S.wc);const pc=db.pratiche.filter(p=>p.cliente===S.wc);if(S.wp&&!pc.some(p=>p.id===S.wp))S.wp='';
+return `<div class="grid"><div class="card"><h3>1. Scegli cliente, pratica e modello</h3><div class="fg">
+<label class="fl w"><span>Cliente</span><select data-w="wc"><option value="">— scegli —</option>${clientiOrd().map(x=>`<option value="${x.id}"${x.id===S.wc?' selected':''}>${esc(cn(x))}</option>`).join('')}</select></label>
+<label class="fl w"><span>Pratica (facoltativa)</span><select data-w="wp"><option value="">—</option>${pc.map(p=>`<option value="${p.id}"${p.id===S.wp?' selected':''}>${esc(p.tipo)} · ${esc(p.stato)}</option>`).join('')}</select></label>
+<label class="fl w"><span>Modello di messaggio</span><select data-w="wt">${db.tpl.map(t=>`<option value="${t.id}"${t.id===S.wt?' selected':''}>${esc(t.nome)}</option>`).join('')}</select></label></div></div>
+<div class="card"><h3>2. Controlla il testo e invia</h3><p class="mut">${c?'Numero: '+esc(c.tel||'nessun numero salvato'):'Scegli prima un cliente.'}</p><textarea id="wtxt" rows="8" aria-label="Testo del messaggio"></textarea><div class="btns"><button id="wcopy">Copia testo</button><a id="walink" target="_blank" rel="noopener"><button class="pri" tabindex="-1">Apri in WhatsApp</button></a></div><p class="mut">Si apre WhatsApp (Web o app) con il messaggio già scritto: tu premi solo Invia.</p></div></div>
+<div class="card"><h3>Modelli di messaggio</h3>${db.tpl.map(t=>`<div class="li"><span><b>${esc(t.nome)}</b> <span class="mut">${esc(t.testo.slice(0,80))}…</span></span><span class="acts"><button class="sm" data-a="edit" data-x="tpl" data-id="${t.id}">Modifica</button><button class="sm dan" data-a="del" data-x="tpl" data-id="${t.id}">Elimina</button></span></div>`).join('')}<div class="btns"><button class="pri" data-a="new" data-x="tpl">+ Nuovo modello</button></div></div>`};
+function fill(tx,c,p){const a=c&&db.app.filter(x=>x.cliente===c.id&&x.data>=today()&&x.esito==='Da fare').sort((x,y)=>(x.data+x.ora).localeCompare(y.data+y.ora))[0];
+const man=p?docsOf(p).filter(d=>!(p.docs||{})[d]):[];
+const m={nome:c?.nome,cognome:c?.cognome,pratica:p?.tipo,mancanti:man.map(d=>'- '+d).join('\n')||'(nessuno)',data:a?fd(a.data):'',ora:a?.ora,scadenza:fd(c?.scad),ufficio:db.set.ufficio,indirizzo:db.set.indirizzo,tel:db.set.tel};
+return tx.replace(/\{(\w+)\}/g,(x,k)=>m[k]??'')}
+L.whatsapp=()=>{const c=cget(S.wc),p=pget(S.wp),t=db.tpl.find(x=>x.id===S.wt);$('#wtxt').value=t?fill(t.testo,c,p):'';const upd=()=>{$('#walink').href='https://wa.me/'+(c?waNum(c.tel):'')+'?text='+encodeURIComponent($('#wtxt').value)};upd();$('#wtxt').oninput=upd;
+$('#wcopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#wtxt').value);toast('Testo copiato')}catch(e){$('#wtxt').select();toast('Seleziona e copia con Ctrl+C')}}};
+
+V.strumenti=()=>`<div class="grid">
+<div class="card"><h3>Verifica codice fiscale</h3><input id="tcf" placeholder="Es. RSSMRA80A01B157X" maxlength="16" style="text-transform:uppercase" aria-label="Codice fiscale"><div id="tcfr" class="mut" style="margin-top:10px">Scrivi un codice fiscale: ti dico se è corretto e ricavo data di nascita e sesso.</div></div>
+<div class="card"><h3>Reddito minimo per il ricongiungimento</h3><div class="fg"><label class="fl"><span>Familiari da far venire</span><input id="rf" type="number" min="0" value="1"></label><label class="fl"><span>Di cui figli sotto i 14 anni</span><input id="ru" type="number" min="0" value="0"></label></div><div id="rr" style="margin-top:12px"></div><p class="mut">Calcolato sull'assegno sociale di ${eur(db.set.as)} all'anno (puoi aggiornarlo in Impostazioni). Controlla sempre l'importo dell'anno in corso.</p></div>
+<div class="card"><h3>Calcolatore di date</h3><div class="fg"><label class="fl"><span>Data di partenza</span><input id="dd" type="date" value="${today()}"></label><label class="fl"><span>Aggiungi</span><input id="dn" type="number" value="30"></label><label class="fl"><span>Unità</span><select id="du"><option value="g">giorni</option><option value="m">mesi</option><option value="a">anni</option></select></label></div><p id="dr" class="tot"></p><div class="fg"><label class="fl"><span>Giorni tra questa data…</span><input id="d1" type="date" value="${today()}"></label><label class="fl"><span>…e questa</span><input id="d2" type="date" value="${ad(60)}"></label></div><p id="dr2" class="mut"></p></div>
+<div class="card"><h3>Calcolo età</h3><label class="fl"><span>Data di nascita</span><input id="en" type="date"></label><p id="er" class="tot"></p></div>
+<div class="card w"><h3>Lista documenti da dare al cliente</h3><select id="tl" aria-label="Tipo di pratica">${tipi().map(t=>`<option>${esc(t.n)}</option>`).join('')}</select><textarea id="tlx" rows="9" style="margin-top:10px" aria-label="Lista documenti"></textarea><div class="btns"><button id="tlc">Copia lista</button><a id="tlw" target="_blank" rel="noopener"><button class="pri" tabindex="-1">Manda su WhatsApp</button></a></div></div></div>`;
+L.strumenti=()=>{const cf=()=>{const v=$('#tcf').value.toUpperCase().trim();if(!v){return}const r=cfCheck(v);$('#tcfr').innerHTML=r.ok?(r.prov?'<span class="b g">Valido</span> Codice fiscale numerico provvisorio (11 cifre).':`<span class="b g">Corretto</span><br>Nato/a il <b>${fd(r.nascita)}</b> · sesso <b>${r.sex}</b> · ${r.estero?'nato/a all\'estero (codice stato '+esc(r.com)+')':'comune italiano (codice '+esc(r.com)+')'}`):`<span class="b r">Non valido</span> ${esc(r.why)}`};$('#tcf').oninput=cf;
+const rc=()=>{const n=Math.max(0,+$('#rf').value||0),u=Math.max(0,+$('#ru').value||0),as=+db.set.as||0;const base=as*(1+.5*n);let h=`<div class="tot">${eur(base)} <span class="mut">all'anno</span></div><div class="mut">circa ${eur(base/12)} al mese · assegno sociale + 50% per ogni familiare</div>`;if(u>=2)h+=`<p class="mut">Con 2 o più figli sotto i 14 anni la regola è il doppio dell'assegno sociale: ${eur(as*2)} all'anno. Verifica quale si applica.</p>`;$('#rr').innerHTML=h};$('#rf').oninput=$('#ru').oninput=rc;rc();
+const dc=()=>{const d=pd($('#dd').value),n=+$('#dn').value||0;if(!d){$('#dr').textContent='';return}const u=$('#du').value;if(u==='g')d.setDate(d.getDate()+n);if(u==='m')d.setMonth(d.getMonth()+n);if(u==='a')d.setFullYear(d.getFullYear()+n);$('#dr').textContent=d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});const a=pd($('#d1').value),b=pd($('#d2').value);$('#dr2').textContent=a&&b?`Tra le due date ci sono ${Math.round((b-a)/864e5)} giorni.`:''};['dd','dn','du','d1','d2'].forEach(i=>$('#'+i).oninput=dc);dc();
+$('#en').oninput=()=>{const b=pd($('#en').value);if(!b){$('#er').textContent='';return}const t=new Date();let a=t.getFullYear()-b.getFullYear();if(t<new Date(t.getFullYear(),b.getMonth(),b.getDate()))a--;$('#er').textContent=a+' anni'+(a<18?' (minorenne)':'')};
+const tl=()=>{const t=tipi().find(x=>x.n===$('#tl').value);$('#tlx').value=t?`Documenti per: ${t.n}\n\n${t.docs.map(d=>'- '+d).join('\n')}\n\n${db.set.ufficio}\n${db.set.indirizzo}`:'';$('#tlw').href='https://wa.me/?text='+encodeURIComponent($('#tlx').value)};$('#tl').onchange=tl;$('#tlx').oninput=()=>$('#tlw').href='https://wa.me/?text='+encodeURIComponent($('#tlx').value);tl();
+$('#tlc').onclick=async()=>{try{await navigator.clipboard.writeText($('#tlx').value);toast('Lista copiata')}catch(e){$('#tlx').select()}}};
+
+
+V.cloud=()=>{
+  const hasSB=!!(db.set.sbUrl&&db.set.sbKey);
+  const totalFiles=db.pratiche.reduce((s,p)=>s+(p.files||[]).length,0);
+  return `<div class="kpis">
+    <div class="kpi ${hasSB?'':'al'}"><b>${hasSB?'Connesso':'Da config.'}</b><span>Stato Supabase</span></div>
+    <div class="kpi"><b>${db.pratiche.length}</b><span>Cartelle pratiche</span></div>
+    <div class="kpi"><b>${totalFiles}</b><span>Documenti registrati</span></div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h3>1. Connessione Supabase (www.adilservizi.it)</h3>
+      <p class="mut">Usa lo stesso database Supabase del tuo sito web. La chiave <code>anon</code> pubblica e l'URL restano salvati nel browser.</p>
+      <form id="sbf" class="fg">
+        <label class="fl w"><span>Supabase Project URL</span><input id="sb_url" placeholder="https://xxxxxxxx.supabase.co" value="${esc(db.set.sbUrl||'')}"></label>
+        <label class="fl w"><span>Supabase anon public key</span><input id="sb_key" type="password" placeholder="eyJhbGciOiJIUzI1NiIs..." value="${esc(db.set.sbKey||'')}"></label>
+        <label class="fl"><span>Tabella appuntamenti web</span><input id="sb_tbl" value="${esc(db.set.sbTableApp||'requests')}"></label>
+        <label class="fl"><span>Storage Bucket documenti</span><input id="sb_bkt" value="${esc(db.set.sbBucket||'client-docs')}"></label>
+        <div class="w btns" style="justify-content:flex-start">
+          <button class="pri">Salva configurazione</button>
+          <button type="button" id="sb_pull">Scarica dati Cloud</button>
+          <button type="button" id="sb_push">Invia dati al Cloud</button>
+        </div>
+      </form>
+    </div>
+    <div class="card">
+      <h3>2. Appuntamenti da www.adilservizi.it</h3>
+      <p class="mut">Importa automaticamente in <b>Appuntamenti</b> le prenotazioni online effettuate dai clienti sul sito web.</p>
+      <div class="btns" style="justify-content:flex-start">
+        <button class="pri" id="sb_imp">Importa appuntamenti web</button>
+      </div>
+      <h3 style="margin-top:20px">3. Compressione automatica immagini</h3>
+      <p class="mut">Ogni foto caricata in una pratica viene ridimensionata e compressa in JPEG (max 1400px, ~150 KB) prima di essere inviata nello Storage, così il piano gratuito da 1 GB ospita oltre 6.000 documenti.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Cartelle automatiche per ogni Pratica</h3>
+    <p class="mut">Ogni pratica crea automaticamente il percorso: <code>clienti/Cognome_Nome/Tipo_Pratica/</code>. Puoi caricare e comprimere documenti qui sotto.</p>
+    ${db.pratiche.length?`<table class="stack"><thead><tr><th>Cliente</th><th>Pratica</th><th>Percorso cartella</th><th>File</th><th>Carica documento</th></tr></thead><tbody>
+    ${db.pratiche.map(p=>{const fp=praticaFolderPath(p),fls=p.files||[];return `<tr>
+      <td><b>${esc(cnid(p.cliente))}</b></td>
+      <td>${esc(p.tipo)}</td>
+      <td><code style="font-size:12px">${esc(fp)}</code></td>
+      <td>${fls.length?fls.map(f=>f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener" class="b g">${esc(f.name)}</a>`:`<span class="b">${esc(f.name)} (${Math.round((f.size||0)/1024)}KB)</span>`).join(' '):'<span class="mut">Nessun file</span>'}</td>
+      <td><label><input type="file" accept="image/*,.pdf" data-up="${p.id}" hidden><button type="button" class="sm pri" onclick="this.previousElementSibling.click()">+ Carica & Comprimi</button></label></td>
+    </tr>`}).join('')}</tbody></table>`:'<div class="empty">Crea prima una pratica per generare la sua cartella automatica.</div>'}
+  </div>`;
+};
+L.cloud=()=>{
+  $('#sbf').onsubmit=e=>{
+    e.preventDefault();
+    db.set.sbUrl=$('#sb_url').value.trim();
+    db.set.sbKey=$('#sb_key').value.trim();
+    db.set.sbTableApp=$('#sb_tbl').value.trim()||'appuntamenti';
+    db.set.sbBucket=$('#sb_bkt').value.trim()||'documenti';
+    sbClient=null;save();render();toast('Configurazione Supabase salvata');
+  };
+  $('#sb_pull').onclick=syncPullCloud;
+  $('#sb_push').onclick=syncPushCloud;
+  $('#sb_imp').onclick=importWebAppuntamenti;
+  document.querySelectorAll('[data-up]').forEach(inp=>{
+    inp.onchange=()=>uploadPraticaFile(inp.dataset.up,inp);
+  });
+};
+
+V.impostazioni=()=>`<div class="card"><h3>Dati dell'ufficio</h3><form id="sf" class="fg"><label class="fl"><span>Nome ufficio</span><input id="s_uff" value="${esc(db.set.ufficio)}"></label><label class="fl"><span>Indirizzo</span><input id="s_ind" value="${esc(db.set.indirizzo)}"></label><label class="fl"><span>Telefono ufficio</span><input id="s_tel" value="${esc(db.set.tel)}"></label><label class="fl"><span>Operatori (separati da virgola)</span><input id="s_ops" value="${esc(db.set.ops.join(', '))}"></label><label class="fl"><span>Assegno sociale annuo (€)</span><input id="s_as" type="number" step="0.01" value="${esc(db.set.as)}"></label>
+<label class="fl w"><span>Tipi di pratica e documenti. Una riga per tipo: Nome | documento; documento; documento</span><textarea id="s_tipi" rows="12">${esc(db.set.tipiTxt)}</textarea></label><div class="w btns"><button type="button" data-a="resettipi">Ripristina lista originale</button><button class="pri">Salva impostazioni</button></div></form></div>
+<div class="card"><h3>Backup dei dati</h3><p>I dati restano <b>solo su questo computer, in questo browser</b>. Fai un backup almeno una volta alla settimana e salvalo in una chiavetta o su Google Drive.</p><div class="btns" style="justify-content:flex-start"><button class="pri" data-a="backup">Scarica backup</button><button data-a="copybk">Copia backup</button><label><input type="file" id="rf2" accept=".json,application/json" hidden><button type="button" onclick="this.previousElementSibling.click()">Ripristina da file…</button></label></div></div>
+<div class="card"><h3>Zona pericolosa</h3><div class="btns" style="justify-content:flex-start">${db.demo?'<button data-a="nodemo">Cancella dati di esempio</button>':''}<button class="dan" data-a="wipe">Cancella tutti i dati</button></div></div>`;
+L.impostazioni=()=>{$('#sf').onsubmit=e=>{e.preventDefault();Object.assign(db.set,{ufficio:$('#s_uff').value.trim(),indirizzo:$('#s_ind').value.trim(),tel:$('#s_tel').value.trim(),ops:$('#s_ops').value.split(',').map(x=>x.trim()).filter(Boolean),as:+$('#s_as').value||0,tipiTxt:$('#s_tipi').value});save();render();toast('Impostazioni salvate')};
+$('#rf2').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.clienti)throw 0;ask('Il backup sostituirà tutti i dati attuali.',()=>{db=d;load2();save();render();toast('Backup ripristinato')},'Ripristina')}catch(x){toast('File non valido')}};r.readAsText(f)}};
+function load2(){for(const k of['clienti','pratiche','app','cassa','todo','tpl'])db[k]=db[k]||[];db.set=Object.assign(defSet(),db.set||{})}
+
+function field(f,val){const[k,l,t,req,opt]=f,id='f_'+k,v=val??'';let i;
+const sel=(o,vv)=>`<select id="${id}">${o.map(x=>{const[a,b]=Array.isArray(x)?x:[x,x||'—'];return `<option value="${esc(a)}"${String(a)===String(vv)?' selected':''}>${esc(b)}</option>`}).join('')}</select>`;
+if(t==='area')i=`<textarea id="${id}" rows="${k==='testo'?7:3}">${esc(v)}</textarea>`;
+else if(t==='select')i=sel(opt,v);
+else if(t==='cliente')i=sel([['','—'],...clientiOrd().map(c=>[c.id,cn(c)])],v);
+else if(t==='tipo')i=sel(tipi().map(x=>x.n),v);
+else if(t==='op')i=sel(['',...db.set.ops],v);
+else if(t==='pratica')i=sel([['','—'],...db.pratiche.map(p=>[p.id,cnid(p.cliente)+' – '+p.tipo])],v);
+else i=`<input id="${id}" type="${t==='cf'?'text':t}" value="${esc(v)}"${t==='number'?' step="0.01" min="0"':''}${t==='cf'?' maxlength="16" style="text-transform:uppercase"':''}>`;
+return `<label class="fl${t==='area'?' w':''}"><span>${esc(l)}${req?' *':''}</span>${i}<em id="e_${k}"></em></label>`}
+const DEF={pratiche:()=>({stato:'Da iniziare',prio:'Normale',apertura:today()}),app:()=>({data:today(),esito:'Da fare'}),cassa:()=>({data:today(),metodo:'Contanti'})};
+function openForm(ent,id,pre){const it=id?db[ent].find(x=>x.id===id):Object.assign(DEF[ent]?DEF[ent]():{},pre||{});if(!it)return;
+modal(`<h2>${id?'Modifica':'Nuovo'} ${TIT[ent]}</h2><form id="fm" class="fg" novalidate>${F[ent].map(f=>field(f,it[f[0]])).join('')}${ent==='pratiche'?'<div class="w" id="ck"></div>':''}<div class="w btns"><button type="button" data-a="close">Annulla</button><button class="pri">Salva</button></div></form>`);
+if(ent==='pratiche'){const draw=ch=>{const t=tipi().find(x=>x.n===$('#f_tipo').value),d=t?t.docs:[];$('#ck').innerHTML=d.length?`<fieldset><legend>Documenti ricevuti</legend>${d.map(x=>`<label class="ck"><input type="checkbox" data-doc="${esc(x)}"${ch[x]?' checked':''}> ${esc(x)}</label>`).join('')}</fieldset>`:''};draw(it.docs||{});$('#f_tipo').onchange=()=>{const c={};document.querySelectorAll('[data-doc]').forEach(b=>{if(b.checked)c[b.dataset.doc]=1});draw(c)}}
+if(ent==='clienti')$('#f_cf').oninput=()=>{const r=cfCheck($('#f_cf').value);if(r.ok&&r.nascita){if(!$('#f_nascita').value)$('#f_nascita').value=r.nascita;if(!$('#f_sesso').value)$('#f_sesso').value=r.sex}};
+if(ent==='cassa')$('#f_pratica').onchange=()=>{const p=pget($('#f_pratica').value);if(p){$('#f_cliente').value=p.cliente;if(!$('#f_desc').value)$('#f_desc').value=p.tipo;if(!+$('#f_importo').value&&residuo(p))$('#f_importo').value=residuo(p)}};
+$('#fm').onsubmit=e=>{e.preventDefault();const o={};let bad=false;
+for(const[k,l,t,req]of F[ent]){let v=$('#f_'+k).value.trim();$('#e_'+k).textContent='';if(t==='cf')v=v.toUpperCase();if(t==='number')v=v===''?'':+v;
+if(req&&v===''){$('#e_'+k).textContent='Campo obbligatorio';bad=true}
+if(t==='cf'&&v){const r=cfCheck(v);if(!r.ok){$('#e_'+k).textContent=r.why;bad=true}}o[k]=v}
+if(ent==='app'&&!o.cliente&&!o.libero){$('#e_libero').textContent='Scegli un cliente o scrivi un nome';bad=true}
+if(bad)return toast('Controlla i campi in rosso');
+if(ent==='pratiche'){o.docs={};document.querySelectorAll('[data-doc]').forEach(b=>{if(b.checked)o.docs[b.dataset.doc]=1})}
+if(id)Object.assign(it,o);else{const n={id:uid(),creato:new Date().toISOString(),...o};if(ent==='cassa'){const y=(o.data||today()).slice(0,4);n.n=1+Math.max(0,...db.cassa.filter(c=>(c.data||'').startsWith(y)).map(c=>+c.n||0))}db[ent].push(n)}
+save();closeM();render();toast('Salvato')}}
+
+function scheda(id){const c=cget(id);if(!c)return;const pr=db.pratiche.filter(p=>p.cliente===id),ks=db.cassa.filter(k=>k.cliente===id),ap=db.app.filter(a=>a.cliente===id).sort(by('data')).reverse();
+const fld=[['Telefono',c.tel],['Email',c.email],['Codice fiscale',c.cf],['Nato/a',[fd(c.nascita),c.luogo].filter(Boolean).join(' a ')],['Nazionalità',c.naz],['Indirizzo',[c.ind,c.citta].filter(Boolean).join(', ')],['Documento',[c.doc,c.ndoc].filter(Boolean).join(' n. ')],['Scadenza',c.scad?fd(c.scad):'']].filter(x=>x[1]);
+modal(`<h2>${esc(cn(c))}</h2><div class="det">${fld.map(([a,b])=>`<div><span>${a}</span>${esc(b)}</div>`).join('')}</div>${c.note?`<p class="mut">${esc(c.note)}</p>`:''}
+<div class="btns" style="justify-content:flex-start"><button class="sm" data-a="edit" data-x="clienti" data-id="${id}">Modifica dati</button><button class="sm" data-a="new" data-x="pratiche" data-cl="${id}">+ Pratica</button><button class="sm" data-a="new" data-x="app" data-cl="${id}">+ Appuntamento</button><button class="sm" data-a="new" data-x="cassa" data-cl="${id}">+ Incasso</button><button class="sm" data-a="wa" data-id="${id}">WhatsApp</button>${c.tel?`<a href="tel:${esc(waNum(c.tel))}"><button class="sm" tabindex="-1">Chiama ${esc(c.tel)}</button></a>`:''}</div>
+<h3 style="margin-top:18px">Pratiche (${pr.length})</h3>${pr.map(p=>`<div class="li"><span>${esc(p.tipo)} ${stB(p.stato)}</span><button class="sm" data-a="edit" data-x="pratiche" data-id="${p.id}">Apri</button></div>`).join('')||'<div class="empty">Nessuna pratica.</div>'}
+<h3 style="margin-top:14px">Pagamenti (${eur(sum(ks,'importo'))})</h3>${ks.map(k=>`<div class="li"><span>${fd(k.data)} · ${esc(k.desc)} · <b>${eur(k.importo)}</b></span><button class="sm" data-a="ric" data-id="${k.id}">Ricevuta</button></div>`).join('')||'<div class="empty">Nessun pagamento.</div>'}
+<h3 style="margin-top:14px">Appuntamenti</h3>${ap.map(a=>`<div class="li"><span>${fd(a.data)} ${esc(a.ora)} · ${esc(a.motivo)}</span><span class="b">${esc(a.esito)}</span></div>`).join('')||'<div class="empty">Nessun appuntamento.</div>'}
+<div class="btns"><button data-a="close">Chiudi</button></div>`)}
+
+function ricevuta(id){const k=db.cassa.find(x=>x.id===id);if(!k)return;const c=cget(k.cliente),p=pget(k.pratica);
+modal(`<div class="ric" id="ricb"><h2>${esc(db.set.ufficio)}</h2><p>${esc(db.set.indirizzo)}${db.set.tel?' · Tel. '+esc(db.set.tel):''}</p><hr><h3>Ricevuta di pagamento n. ${esc(k.n)}/${esc((k.data||'').slice(0,4))} del ${fd(k.data)}</h3><p>Ricevuto da: <b>${esc(c?cn(c):'')}</b>${c&&c.cf?' · C.F. '+esc(c.cf):''}</p><p>Per: ${esc(k.desc||(p?p.tipo:''))}</p><p class="big">${eur(k.importo)}</p><p>Pagamento: ${esc(k.metodo)}${k.op?' · Operatore: '+esc(k.op):''}</p><p style="margin-top:40px">Firma e timbro ______________________</p><p style="font-size:12px">Documento non fiscale.</p></div><div class="btns"><button data-a="close">Chiudi</button><button class="pri" data-a="print">Stampa</button></div>`)}
+
+function csv(ent){const cols={clienti:F.clienti.map(f=>[f[0],f[1]]),pratiche:[['cliente','Cliente'],['tipo','Tipo'],['stato','Stato'],['prio','Priorità'],['op','Operatore'],['apertura','Apertura'],['scad','Scadenza'],['prot','Protocollo'],['prezzo','Prezzo'],['pagato','Pagato'],['note','Note']],cassa:[['n','N°'],['data','Data'],['cliente','Cliente'],['desc','Descrizione'],['metodo','Metodo'],['importo','Importo'],['op','Operatore']]}[ent];
+const val=(r,k)=>k==='cliente'?cnid(r.cliente):k==='pagato'?pagato(r.id):['data','apertura','scad','nascita'].includes(k)?fd(r[k]):r[k];
+const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+const txt='﻿'+[cols.map(c=>q(c[1])).join(';'),...db[ent].map(r=>cols.map(([k])=>q(String(val(r,k)??'').replace('.',typeof r[k]==='number'?',':'.'))).join(';'))].join('\r\n');
+dl(ent+'_'+today()+'.csv',txt,'text/csv')}
+function dl(name,txt,type){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('File scaricato: '+name+' (se non vedi niente, usa il file sul computer)')}catch(e){toast('Download non permesso in questa anteprima')}}
+
+const ACT={
+go:(id,x)=>go(x),close:closeM,
+quick:()=>modal(`<h2>Cosa vuoi aggiungere?</h2><div class="fg">${[['clienti','Cliente'],['pratiche','Pratica'],['app','Appuntamento'],['cassa','Incasso'],['todo','Cosa da fare']].map(([k,l])=>`<button class="pri" data-a="new" data-x="${k}">${l}</button>`).join('')}</div><div class="btns"><button data-a="close">Annulla</button></div>`),
+new:(id,x,b)=>openForm(x,null,b.dataset.cl?{cliente:b.dataset.cl}:null),
+edit:(id,x)=>openForm(x,id),
+scheda:id=>scheda(id),ric:id=>ricevuta(id),
+print:()=>{try{window.print()}catch(e){toast('Stampa non disponibile qui: usa il file sul computer')}},
+incassa:id=>{const p=pget(id);openForm('cassa',null,{cliente:p.cliente,pratica:p.id,importo:residuo(p),desc:p.tipo})},
+wa:(id,x,b)=>{S.wc=id;S.wp=b.dataset.p||'';const t=b.dataset.t?db.tpl.find(z=>z.nome===b.dataset.t):null;if(t)S.wt=t.id;else if(S.wp){const p=pget(S.wp);const tt=db.tpl.find(z=>z.nome===(p.stato==='Attesa documenti'?'Documenti mancanti':p.stato==='Completata'?'Pratica pronta':p.stato==='Inviata'?'Pratica inviata':''));if(tt)S.wt=tt.id}closeM();go('whatsapp')},
+del:(id,x)=>{const run=()=>{const snap=JSON.stringify(db);db[x]=db[x].filter(z=>z.id!==id);if(x==='clienti'){db.pratiche=db.pratiche.filter(p=>p.cliente!==id);db.app=db.app.filter(a=>a.cliente!==id)}save();closeM();render();toast('Eliminato',()=>{db=JSON.parse(snap);save();render()})};
+if(x==='clienti'){const n=db.pratiche.filter(p=>p.cliente===id).length;ask(`Elimini <b>${esc(cnid(id))}</b>${n?` e le sue ${n} pratiche e appuntamenti`:''}? Gli incassi restano in cassa.`,run)}else run()},
+csv:(id,x)=>csv(x),
+backup:()=>dl('backup_gestionale_'+today()+'.json',JSON.stringify(db,null,1),'application/json'),
+copybk:async()=>{try{await navigator.clipboard.writeText(JSON.stringify(db));toast('Backup copiato: incollalo in un file di testo')}catch(e){toast('Copia non permessa qui')}},
+resettipi:()=>{$('#s_tipi').value=TIPI_TXT;toast('Lista ripristinata: premi Salva')},
+nodemo:()=>ask('Cancello tutti i clienti, pratiche, appuntamenti, incassi e cose da fare di esempio. Le impostazioni restano.',()=>{db.clienti=[];db.pratiche=[];db.app=[];db.cassa=[];db.todo=[];db.demo=false;save();render();toast('Dati di esempio cancellati: ora puoi iniziare')},'Cancella'),
+wipe:()=>ask('Cancello <b>tutti</b> i dati. Prima fai un backup! Potrai annullare solo nei prossimi secondi.',()=>{const snap=JSON.stringify(db);db={clienti:[],pratiche:[],app:[],cassa:[],todo:[],tpl:[],set:db.set};load2();db.tpl=TPL_DEF.map(t=>({id:uid(),...t}));save();render();toast('Tutto cancellato',()=>{db=JSON.parse(snap);save();render()})},'Cancella tutto')};
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){e.preventDefault();ACT[b.dataset.a]&&ACT[b.dataset.a](b.dataset.id,b.dataset.x,b)}if(e.target.id==='ov')closeM()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeM()});
+document.addEventListener('input',e=>{const f=e.target.dataset.f;if(f){S[f]=e.target.type==='checkbox'?e.target.checked:e.target.value;L[S.v]&&L[S.v]()}const w=e.target.dataset.w;if(w){S[w]=e.target.value;render()}});
+document.addEventListener('change',e=>{const t=e.target,c=t.dataset.c;if(!c)return;
+if(c==='stato'){const p=pget(t.dataset.id);p.stato=t.value;save();nav();toast('Stato aggiornato: '+t.value);if(['Completata','Inviata'].includes(t.value)&&cget(p.cliente)?.tel)setTimeout(()=>{const tb=$('#toast');tb.innerHTML=`Avvisare ${esc(cnid(p.cliente))}? <button id="avv">Scrivi su WhatsApp</button>`;tb.hidden=false;$('#avv').onclick=()=>{tb.hidden=true;ACT.wa(p.cliente,null,{dataset:{p:p.id}})}},400)}
+if(c==='esito'){const a=db.app.find(x=>x.id===t.dataset.id);a.esito=t.value;save();nav();toast('Esito salvato')}
+if(c==='todo'){const x=db.todo.find(z=>z.id===t.dataset.id);x.fatto=t.checked;save();setTimeout(render,250)}});
+const q=$('#q'),qr=$('#qres');
+q.addEventListener('input',()=>{const v=q.value.toLowerCase().trim();if(v.length<2){qr.hidden=true;return}
+const r=db.clienti.filter(c=>[cn(c),c.nome+' '+c.cognome,c.cf,c.tel,c.ndoc].join(' ').toLowerCase().includes(v)).slice(0,8);
+const rp=db.pratiche.filter(p=>(p.prot||'').toLowerCase().includes(v)).slice(0,4);
+qr.innerHTML=r.map(c=>`<button data-a="scheda" data-id="${c.id}">${esc(cn(c))} <span class="mut">${esc(c.tel||c.cf||'')}</span></button>`).join('')+rp.map(p=>`<button data-a="edit" data-x="pratiche" data-id="${p.id}">Prot. ${esc(p.prot)} <span class="mut">${esc(cnid(p.cliente))} · ${esc(p.tipo)}</span></button>`).join('')||'<div class="empty" style="padding:10px">Nessun risultato</div>';qr.hidden=false});
+q.addEventListener('blur',()=>setTimeout(()=>qr.hidden=true,200));
+qr.addEventListener('click',()=>{q.value='';qr.hidden=true});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.some(v=>v[0]===h)&&h!==S.v){S.v=h;render()}});
+
+load();const h0=location.hash.slice(1);if(VIEWS.some(v=>v[0]===h0))S.v=h0;
+render();save();if(!canStore)toast('Attenzione: questo browser non salva i dati. Usa il file sul computer.');
+}
 </script>
 </body>
 </html>
