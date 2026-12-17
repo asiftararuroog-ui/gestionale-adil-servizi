@@ -352,64 +352,102 @@ async function importWebAppuntamenti(){
     for(const row of data){
       const webId='web_'+row.id;
       if(db.app.some(a=>a.id===webId))continue;
-      const fullNome=(row.nome||row.name||row.cliente_nome||'Prenotazione Web').trim();
+
+      const fullNome=(row.full_name||row.nome||row.name||'Prenotazione Web').trim();
       const parts=fullNome.split(/\s+/);
-      const cognome=row.cognome||(parts.length>1?parts.slice(1).join(' '):'Web');
-      const nome=row.cognome?fullNome:parts[0];
+      const cognome=parts.length>1?parts.slice(-1).join(' '):'';
+      const nome=parts.length>1?parts.slice(0,-1).join(' '):parts[0];
+      const cf=(row.codice_fiscale||'').toUpperCase().trim();
       const tel=(row.telefono||row.phone||row.tel||'').trim();
       const email=(row.email||'').trim();
-      const servizio=(row.servizio||row.service||row.motivo||'Richiesta da www.adilservizi.it').trim();
+      const citta=(row.citta_residenza||'').trim();
+      const servizio=(row.service_name||row.servizio||row.service||'Richiesta da www.adilservizi.it').trim();
+      const codicePratica=(row.codice_pratica||'').trim();
+      const modalita=(row.modalita||'').trim();
+      const noteCli=[row.note_cliente,row.note_ufficio,modalita?'Modalità: '+modalita:''].filter(Boolean).join(' · ');
+
+      // Parse data_appuntamento ("2026-12-12 15:30:00" or "Pratica 100% Online")
+      let appData=today(), appOra='09:00';
+      const rawData=String(row.data_appuntamento||'').trim();
+      const m=rawData.match(/^(\d{4}-\d{2}-\d{2})(?:\s+(\d{2}:\d{2}))?/);
+      if(m){appData=m[1];if(m[2])appOra=m[2];}
+      else if(row.created_at){appData=String(row.created_at).slice(0,10);}
+
       // Match or create Cliente
-      let cli=db.clienti.find(c=>(tel&&c.tel===tel)||(email&&c.email===email)||(cn(c).toLowerCase()===(cognome+' '+nome).toLowerCase()));
+      let cli=db.clienti.find(c=>(cf&&c.cf===cf)||(tel&&c.tel===tel)||(email&&c.email===email)||(cn(c).toLowerCase()===fullNome.toLowerCase()));
       if(!cli){
-        cli={id:'wc_'+uid(),cognome,nome,tel,email,note:'Creato automaticamente da prenotazione web'};
+        cli={id:'wc_'+uid(),cognome:cognome||fullNome,nome:cognome?nome:'',cf,tel,email,citta,note:'Creato automaticamente da www.adilservizi.it'};
         db.clienti.push(cli);
       }
-      // Match or create Pratica for this service
-      let pra=db.pratiche.find(p=>p.cliente===cli.id&&p.tipo.toLowerCase()===servizio.toLowerCase());
+
+      // Match or create Pratica
+      let pra=db.pratiche.find(p=>(codicePratica&&p.prot===codicePratica)||(p.cliente===cli.id&&p.tipo.toLowerCase()===servizio.toLowerCase()));
       if(!pra){
-        pra={id:'wp_'+uid(),cliente:cli.id,tipo:servizio,stato:'Da iniziare',prio:'Normale',op:row.operatore||'',apertura:row.data||row.date||today(),note:'Importata da www.adilservizi.it',docs:{},files:[]};
+        const stMap={'Nuova':'Da iniziare','Pagata':'In lavorazione','In Lavorazione':'In lavorazione','Completata':'Completata'};
+        pra={
+          id:'wp_'+uid(),
+          cliente:cli.id,
+          tipo:servizio,
+          stato:stMap[row.stato]||'Da iniziare',
+          prio:'Normale',
+          op:'',
+          apertura:appData,
+          prot:codicePratica,
+          prezzo:+row.importo_pagato||0,
+          note:noteCli,
+          docs:{},
+          files:[]
+        };
         db.pratiche.push(pra);
       }
-      // Parse attached files (URL strings or objects with url/name)
-      const rawFiles=row.allegati||row.files||row.images||[];
-      const fileArr=Array.isArray(rawFiles)?rawFiles:(typeof rawFiles==='string'&&rawFiles.trim()?[rawFiles.trim()]:[]);
+
+      // Parse allegati + ricevuta
+      const rawFiles=Array.isArray(row.allegati)?[...row.allegati]:[];
+      if(row.ricevuta&&typeof row.ricevuta==='object'&&row.ricevuta.name){
+        rawFiles.push(row.ricevuta);
+      }
       pra.files=pra.files||[];
       const folder=praticaFolderPath(pra);
-      for(const fItem of fileArr){
-        const fUrl=typeof fItem==='string'?fItem:(fItem.url||fItem.publicUrl||'');
-        if(!fUrl)continue;
-        const origName=typeof fItem==='string'?decodeURIComponent(fUrl.split('/').pop().split('?')[0]||'allegato.jpg'):(fItem.name||'allegato.jpg');
+
+      for(const fItem of rawFiles){
+        if(!fItem)continue;
+        const fUrl=typeof fItem==='string'?fItem:(fItem.url||fItem.publicUrl||fItem.dataUrl||fItem.data||'');
+        const origName=typeof fItem==='string'
+          ?decodeURIComponent(fUrl.split('/').pop().split('?')[0]||'allegato.jpg')
+          :(fItem.name||'allegato.jpg');
+        if(pra.files.some(x=>x.name===origName))continue;
+
         let savedLocal=false;
-        if(localDirHandle){
+        if(localDirHandle && fUrl){
           try{
             const resp=await fetch(fUrl);
             if(resp.ok){
               const blob=await resp.blob();
-              const fname=Date.now()+'_'+slugFolder(origName.replace(/\.\w+$/,''))+'.'+(origName.split('.').pop()||'jpg');
+              const fname=slugFolder(origName.replace(/\.\w+$/,''))+'.'+(origName.split('.').pop()||'jpg');
               savedLocal=await saveFileToLocalDir(folder,fname,blob);
               if(savedLocal)filesSaved++;
             }
-          }catch(e){console.warn('Download web file failed:',fUrl,e);}
+          }catch(e){console.warn('Download allegato fallito:',origName,e);}
         }
-        pra.files.push({name:origName,path:`${folder}/${origName}`,url:fUrl,ts:today(),cloud:true,local:savedLocal});
+        pra.files.push({name:origName,path:`${folder}/${origName}`,url:fUrl.startsWith('http')?fUrl:'',ts:today(),cloud:true,local:savedLocal});
       }
+
       db.app.push({
         id:webId,
-        data:row.data||row.date||today(),
-        ora:row.ora||row.time||'09:00',
+        data:appData,
+        ora:appOra,
         cliente:cli.id,
         libero:(fullNome+(tel?' – '+tel:'')).trim(),
-        motivo:servizio,
-        op:row.operatore||'',
-        esito:row.stato||row.esito||'Da fare',
-        webFiles:fileArr
+        motivo:servizio+(codicePratica?' ('+codicePratica+')':''),
+        op:'',
+        esito:'Da fare',
+        webFiles:rawFiles
       });
       added++;
     }
     save();render();
     if(added){
-      toast(`Importati ${added} appuntamenti`+(filesSaved?` e salvati ${filesSaved} file sul PC!`:(localDirHandle?'':' (collega la cartella PC per salvare gli allegati automaticamente)')));
+      toast(`Importati ${added} appuntamenti reali`+(filesSaved?` e salvati ${filesSaved} file sul PC!`:''));
     }else{
       toast('Tutti gli appuntamenti web sono già importati');
     }
