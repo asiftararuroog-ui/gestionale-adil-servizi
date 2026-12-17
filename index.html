@@ -197,11 +197,22 @@ function save(){try{localStorage.setItem(K,JSON.stringify(db));$('#stor').textCo
 let sbClient=null,sbUser=null;
 
 let sbAuthUser=null;
+let sbAutoTimer=null;
+function startAutoImport(){
+  if(sbAutoTimer)clearInterval(sbAutoTimer);
+  sbAutoTimer=setInterval(()=>{
+    if(sbAuthUser)importWebAppuntamenti(true);
+  },90000);
+}
 async function sbCheckSession(){
   const sb=getSB();if(!sb)return;
   try{
     const {data}=await sb.auth.getSession();
     sbAuthUser=data?.session?.user||null;
+    if(sbAuthUser){
+      importWebAppuntamenti(true);
+      startAutoImport();
+    }
     if(S.v==='cloud')render();
   }catch(e){}
 }
@@ -214,6 +225,8 @@ async function sbStaffLogin(){
     const {data,error}=await sb.auth.signInWithPassword({email:em,password:pw});
     if(error)throw error;
     sbAuthUser=data.user;
+    importWebAppuntamenti(true);
+    startAutoImport();
     render();
     toast('Accesso Staff effettuato: '+sbAuthUser.email);
   }catch(e){
@@ -240,7 +253,7 @@ function praticaFolderPath(p){
   const c=cget(p.cliente);
   const cName=c?slugFolder(cn(c)+'_'+c.id.slice(-4)):slugFolder(p.cliente);
   const sName=slugFolder(p.tipo);
-  return `clienti/${cName}/${sName}`;
+  return `${sName}/${cName}`;
 }
 
 let localDirHandle=null;
@@ -341,13 +354,13 @@ async function syncPullCloud(){
     else toast('Nessun dato trovato nel Cloud');
   }catch(e){toast('Errore download Cloud: '+(e.message||e))}
 }
-async function importWebAppuntamenti(){
+async function importWebAppuntamenti(silent=false){
   const sb=getSB();if(!sb)return toast('Configura prima Supabase in Archivio & Cloud');
   const tbl=(db.set.sbTableApp||'requests').trim();
   try{
     const {data,error}=await sb.from(tbl).select('*').order('created_at',{ascending:false}).limit(100);
     if(error)throw error;
-    if(!data||!data.length)return toast('Nessun nuovo appuntamento trovato in "'+tbl+'"');
+    if(!data||!data.length){if(!silent)toast('Nessun nuovo appuntamento trovato in "'+tbl+'"');return;}
     let added=0,filesSaved=0;
     for(const row of data){
       const webId='web_'+row.id;
@@ -449,9 +462,9 @@ async function importWebAppuntamenti(){
     if(added){
       toast(`Importati ${added} appuntamenti reali`+(filesSaved?` e salvati ${filesSaved} file sul PC!`:''));
     }else{
-      toast('Tutti gli appuntamenti web sono già importati');
+      if(!silent)toast('Tutti gli appuntamenti web sono già importati');
     }
-  }catch(e){toast('Errore lettura tabella "'+tbl+'": '+(e.message||e))}
+  }catch(e){if(!silent)toast('Errore lettura tabella "'+tbl+'": '+(e.message||e))}
 }
 async function uploadPraticaFile(praticaId,fileInput){
   const file=fileInput.files[0];if(!file)return;
@@ -604,7 +617,7 @@ V.cloud=()=>{
         <button class="pri" id="fs_pick">${hasDir?'Cambia cartella sul PC':'Collega cartella sul PC'}</button>
         ${hasDir?'<button type="button" class="dan" id="fs_disc">Scollega cartella</button>':''}
       </div>
-      <p class="mut" style="margin-top:8px">Ogni documento caricato crea automaticamente:<br><code>TuaCartella / clienti / Cognome_Nome / Tipo_Pratica / file.jpg</code></p>
+      <p class="mut" style="margin-top:8px">Ogni documento caricato crea automaticamente:<br><code>TuaCartella / Nome_Servizio / Cognome_Nome / file.jpg</code></p>
     </div>
     <div class="card">
       <h3>2. Accesso Staff & Connessione Supabase</h3>
@@ -634,16 +647,48 @@ V.cloud=()=>{
     </div>
   </div>
   <div class="card" style="margin-top:16px">
-    <h3>3. Cartelle automatiche per ogni Pratica</h3>
-    <p class="mut">I file caricati o importati dal sito vengono <b>salvati solo nella tua cartella sul PC</b> (0 KB usati su Supabase Storage).</p>
-    ${db.pratiche.length?`<table class="stack"><thead><tr><th>Cliente</th><th>Pratica</th><th>Percorso cartella</th><th>File</th><th>Carica documento</th></tr></thead><tbody>
-    ${db.pratiche.map(p=>{const fp=praticaFolderPath(p),fls=p.files||[];return `<tr>
-      <td><b>${esc(cnid(p.cliente))}</b></td>
-      <td>${esc(p.tipo)}</td>
-      <td><code style="font-size:12px">${esc(fp)}</code></td>
-      <td>${fls.length?fls.map(f=>{const badge=(f.local?'PC':'')+(f.local&&f.cloud?'+':'')+(f.cloud?'Cloud':'');return f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener" class="b g">${esc(f.name)}${badge?' ('+badge+')':''}</a>`:`<span class="b ${f.local?'g':''}">${esc(f.name)}${badge?' ('+badge+')':''}</span>`}).join(' '):'<span class="mut">Nessun file</span>'}</td>
-      <td><label><input type="file" accept="image/*,.pdf" data-up="${p.id}" hidden><button type="button" class="sm pri" onclick="this.previousElementSibling.click()">+ Carica & Comprimi</button></label></td>
-    </tr>`}).join('')}</tbody></table>`:'<div class="empty">Crea prima una pratica per generare la sua cartella automatica.</div>'}
+    <h3>3. Cartelle per Servizio &rsaquo; Cliente</h3>
+    <p class="mut">Ogni servizio ha la sua cartella principale. Dentro trovi le cartelle dei clienti con i file caricati dal sito web e il pulsante per aggiungere nuovi documenti direttamente nella cartella sul tuo PC.</p>
+    ${(()=>{
+      if(!db.pratiche.length)return '<div class="empty">Nessuna pratica ancora. Importa gli appuntamenti web o crea una pratica.</div>';
+      const bySrv={};
+      db.pratiche.forEach(p=>{const k=p.tipo||'Altro';(bySrv[k]=bySrv[k]||[]).push(p);});
+      return Object.keys(bySrv).sort().map(srv=>{
+        const list=bySrv[srv];
+        const totalSrvFiles=list.reduce((s,p)=>s+(p.files||[]).length,0);
+        return `<details open style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px;background:var(--bg)">
+          <summary style="cursor:pointer;font-weight:700;font-size:16px;display:flex;justify-content:space-between;align-items:center;list-style:none">
+            <span>📁 ${esc(srv)}</span>
+            <span class="mut" style="font-weight:400;font-size:13px">${list.length} ${list.length===1?'cliente':'clienti'} · ${totalSrvFiles} file</span>
+          </summary>
+          <div style="margin-top:12px;padding-left:14px;border-left:2px solid var(--sky);display:grid;gap:10px">
+            ${list.map(p=>{
+              const fp=praticaFolderPath(p),fls=p.files||[];
+              return `<div style="padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                  <div>
+                    <b>👤 ${esc(cnid(p.cliente))}</b> ${stB(p.stato)}
+                    <div class="mut" style="font-size:12px"><code>${esc(fp)}</code></div>
+                  </div>
+                  <label>
+                    <input type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" data-up="${p.id}" hidden>
+                    <button type="button" class="sm pri" onclick="this.previousElementSibling.click()">+ Aggiungi doc</button>
+                  </label>
+                </div>
+                <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">
+                  ${fls.length?fls.map(f=>{
+                    const badge=(f.local?'PC':'')+(f.local&&f.cloud?'+':'')+(f.cloud?'Web':'');
+                    return f.url
+                      ? `<a href="${esc(f.url)}" target="_blank" rel="noopener" class="b g">📄 ${esc(f.name)}${badge?' ('+badge+')':''}</a>`
+                      : `<span class="b ${f.local?'g':''}">📄 ${esc(f.name)}${badge?' ('+badge+')':''}</span>`;
+                  }).join(''):'<span class="mut" style="font-size:13px">Nessun documento in questa cartella</span>'}
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </details>`;
+      }).join('');
+    })()}
   </div>`;
 };
 L.cloud=()=>{
@@ -661,7 +706,7 @@ L.cloud=()=>{
   };
   $('#sb_pull').onclick=syncPullCloud;
   $('#sb_push').onclick=syncPushCloud;
-  $('#sb_imp').onclick=importWebAppuntamenti;
+  $('#sb_imp').onclick=()=>importWebAppuntamenti(false);
   document.querySelectorAll('[data-up]').forEach(inp=>{
     inp.onchange=()=>uploadPraticaFile(inp.dataset.up,inp);
   });
