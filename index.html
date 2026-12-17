@@ -209,6 +209,72 @@ function praticaFolderPath(p){
   const sName=slugFolder(p.tipo);
   return `clienti/${cName}/${sName}`;
 }
+
+let localDirHandle=null;
+function idbOpen(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open('adil_fs_v1',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('h');
+    r.onsuccess=()=>res(r.result);
+    r.onerror=()=>rej(r.error);
+  });
+}
+async function idbSetDir(handle){
+  try{const idb=await idbOpen();const tx=idb.transaction('h','readwrite');tx.objectStore('h').put(handle,'dir');}catch(e){}
+}
+async function idbGetDir(){
+  try{
+    const idb=await idbOpen();
+    return await new Promise(res=>{
+      const r=idb.transaction('h','readonly').objectStore('h').get('dir');
+      r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null);
+    });
+  }catch(e){return null;}
+}
+async function idbClearDir(){
+  try{const idb=await idbOpen();idb.transaction('h','readwrite').objectStore('h').delete('dir');}catch(e){}
+}
+async function pickLocalFolder(){
+  if(!window.showDirectoryPicker)return toast('Usa Google Chrome o Edge su PC per collegare una cartella reale.');
+  try{
+    const h=await window.showDirectoryPicker({mode:'readwrite'});
+    localDirHandle=h;
+    await idbSetDir(h);
+    render();
+    toast('Cartella collegata: '+h.name);
+  }catch(e){
+    if(e.name!=='AbortError')toast('Impossibile collegare la cartella: '+(e.message||e));
+  }
+}
+async function disconnectLocalFolder(){
+  localDirHandle=null;
+  await idbClearDir();
+  render();
+  toast('Cartella locale scollegata. Puoi collegarne un\'altra quando vuoi.');
+}
+async function ensureLocalPerm(handle){
+  if(!handle)return false;
+  try{
+    if((await handle.queryPermission({mode:'readwrite'}))==='granted')return true;
+    return (await handle.requestPermission({mode:'readwrite'}))==='granted';
+  }catch(e){return false;}
+}
+async function saveFileToLocalDir(folderPath,filename,blob){
+  if(!localDirHandle)localDirHandle=await idbGetDir();
+  if(!localDirHandle)return false;
+  const ok=await ensureLocalPerm(localDirHandle);
+  if(!ok)return false;
+  const parts=folderPath.split('/').filter(Boolean);
+  let dir=localDirHandle;
+  for(const part of parts){dir=await dir.getDirectoryHandle(part,{create:true});}
+  const fh=await dir.getFileHandle(filename,{create:true});
+  const w=await fh.createWritable();
+  await w.write(blob);
+  await w.close();
+  return true;
+}
+idbGetDir().then(h=>{if(h){localDirHandle=h;if(S.v==='cloud')render();}});
+
 async function compressImage(file,maxW=1400,quality=0.72){
   if(!file.type.startsWith('image/'))return file;
   return new Promise(res=>{
@@ -249,26 +315,71 @@ async function importWebAppuntamenti(){
     const {data,error}=await sb.from(tbl).select('*').order('created_at',{ascending:false}).limit(100);
     if(error)throw error;
     if(!data||!data.length)return toast('Nessun nuovo appuntamento trovato in "'+tbl+'"');
-    let added=0;
-    data.forEach(row=>{
+    let added=0,filesSaved=0;
+    for(const row of data){
       const webId='web_'+row.id;
-      if(db.app.some(a=>a.id===webId))return;
-      const nome=(row.nome||row.name||row.cliente_nome||'').trim();
+      if(db.app.some(a=>a.id===webId))continue;
+      const fullNome=(row.nome||row.name||row.cliente_nome||'Prenotazione Web').trim();
+      const parts=fullNome.split(/\s+/);
+      const cognome=row.cognome||(parts.length>1?parts.slice(1).join(' '):'Web');
+      const nome=row.cognome?fullNome:parts[0];
       const tel=(row.telefono||row.phone||row.tel||'').trim();
+      const email=(row.email||'').trim();
+      const servizio=(row.servizio||row.service||row.motivo||'Richiesta da www.adilservizi.it').trim();
+      // Match or create Cliente
+      let cli=db.clienti.find(c=>(tel&&c.tel===tel)||(email&&c.email===email)||(cn(c).toLowerCase()===(cognome+' '+nome).toLowerCase()));
+      if(!cli){
+        cli={id:'wc_'+uid(),cognome,nome,tel,email,note:'Creato automaticamente da prenotazione web'};
+        db.clienti.push(cli);
+      }
+      // Match or create Pratica for this service
+      let pra=db.pratiche.find(p=>p.cliente===cli.id&&p.tipo.toLowerCase()===servizio.toLowerCase());
+      if(!pra){
+        pra={id:'wp_'+uid(),cliente:cli.id,tipo:servizio,stato:'Da iniziare',prio:'Normale',op:row.operatore||'',apertura:row.data||row.date||today(),note:'Importata da www.adilservizi.it',docs:{},files:[]};
+        db.pratiche.push(pra);
+      }
+      // Parse attached files (URL strings or objects with url/name)
+      const rawFiles=row.allegati||row.files||row.images||[];
+      const fileArr=Array.isArray(rawFiles)?rawFiles:(typeof rawFiles==='string'&&rawFiles.trim()?[rawFiles.trim()]:[]);
+      pra.files=pra.files||[];
+      const folder=praticaFolderPath(pra);
+      for(const fItem of fileArr){
+        const fUrl=typeof fItem==='string'?fItem:(fItem.url||fItem.publicUrl||'');
+        if(!fUrl)continue;
+        const origName=typeof fItem==='string'?decodeURIComponent(fUrl.split('/').pop().split('?')[0]||'allegato.jpg'):(fItem.name||'allegato.jpg');
+        let savedLocal=false;
+        if(localDirHandle){
+          try{
+            const resp=await fetch(fUrl);
+            if(resp.ok){
+              const blob=await resp.blob();
+              const fname=Date.now()+'_'+slugFolder(origName.replace(/\.\w+$/,''))+'.'+(origName.split('.').pop()||'jpg');
+              savedLocal=await saveFileToLocalDir(folder,fname,blob);
+              if(savedLocal)filesSaved++;
+            }
+          }catch(e){console.warn('Download web file failed:',fUrl,e);}
+        }
+        pra.files.push({name:origName,path:`${folder}/${origName}`,url:fUrl,ts:today(),cloud:true,local:savedLocal});
+      }
       db.app.push({
         id:webId,
         data:row.data||row.date||today(),
         ora:row.ora||row.time||'09:00',
-        libero:(nome+(tel?' – '+tel:'')).trim()||'Prenotazione Web',
-        motivo:row.servizio||row.service||row.motivo||'Richiesta da www.adilservizi.it',
+        cliente:cli.id,
+        libero:(fullNome+(tel?' – '+tel:'')).trim(),
+        motivo:servizio,
         op:row.operatore||'',
         esito:row.stato||row.esito||'Da fare',
-        webFiles:row.allegati||row.files||row.images||[]
+        webFiles:fileArr
       });
       added++;
-    });
+    }
     save();render();
-    toast(added?`Importati ${added} nuovi appuntamenti da www.adilservizi.it`:'Tutti gli appuntamenti web sono già importati');
+    if(added){
+      toast(`Importati ${added} appuntamenti`+(filesSaved?` e salvati ${filesSaved} file sul PC!`:(localDirHandle?'':' (collega la cartella PC per salvare gli allegati automaticamente)')));
+    }else{
+      toast('Tutti gli appuntamenti web sono già importati');
+    }
   }catch(e){toast('Errore lettura tabella "'+tbl+'": '+(e.message||e))}
 }
 async function uploadPraticaFile(praticaId,fileInput){
@@ -279,20 +390,16 @@ async function uploadPraticaFile(praticaId,fileInput){
   const fname=Date.now()+'_'+slugFolder(compressed.name.replace(/\.\w+$/,''))+'.'+(compressed.name.split('.').pop()||'jpg');
   const fullPath=`${folder}/${fname}`;
   p.files=p.files||[];
-  const sb=getSB();
-  if(sb){
+  let savedLocal=false;
+  if(localDirHandle){
     try{
-      const bucket=(db.set.sbBucket||'client-docs').trim();
-      const {error}=await sb.storage.from(bucket).upload(fullPath,compressed,{upsert:true});
-      if(error)throw error;
-      const {data:pub}=sb.storage.from(bucket).getPublicUrl(fullPath);
-      p.files.push({name:file.name,path:fullPath,url:pub?.publicUrl||'',size:compressed.size,ts:today(),cloud:true});
-      save();render();toast(`Caricato in ${folder} (${Math.round(compressed.size/1024)} KB)`);
-      return;
-    }catch(e){toast('Upload Cloud fallito (salvato solo in elenco locale): '+(e.message||e))}
+      savedLocal=await saveFileToLocalDir(folder,fname,compressed);
+    }catch(e){console.warn('Local folder write failed:',e);}
   }
-  p.files.push({name:file.name,path:fullPath,url:'',size:compressed.size,ts:today(),cloud:false});
-  save();render();toast(`Pronto per cartella: ${fullPath} (${Math.round(compressed.size/1024)} KB)`);
+  p.files.push({name:file.name,path:fullPath,url:'',size:compressed.size,ts:today(),cloud:false,local:savedLocal});
+  save();render();
+  if(savedLocal)toast(`Salvato nella cartella del PC: ${folder}`);
+  else toast(`Registrato in elenco (${Math.round(compressed.size/1024)} KB) — collega una cartella PC per salvare il file reale`);
 }
 
 let tt;
@@ -409,16 +516,28 @@ $('#tlc').onclick=async()=>{try{await navigator.clipboard.writeText($('#tlx').va
 
 V.cloud=()=>{
   const hasSB=!!(db.set.sbUrl&&db.set.sbKey);
+  const hasDir=!!localDirHandle;
   const totalFiles=db.pratiche.reduce((s,p)=>s+(p.files||[]).length,0);
   return `<div class="kpis">
-    <div class="kpi ${hasSB?'':'al'}"><b>${hasSB?'Connesso':'Da config.'}</b><span>Stato Supabase</span></div>
+    <div class="kpi ${hasDir?'':'al'}"><b>${hasDir?'Collegata':'Non collegata'}</b><span>Cartella PC${hasDir?' · '+esc(localDirHandle.name):''}</span></div>
+    <div class="kpi ${hasSB?'':'al'}"><b>${hasSB?'Connesso':'Da config.'}</b><span>Supabase Cloud</span></div>
     <div class="kpi"><b>${db.pratiche.length}</b><span>Cartelle pratiche</span></div>
     <div class="kpi"><b>${totalFiles}</b><span>Documenti registrati</span></div>
   </div>
   <div class="grid">
     <div class="card">
-      <h3>1. Connessione Supabase (www.adilservizi.it)</h3>
-      <p class="mut">Usa lo stesso database Supabase del tuo sito web. La chiave <code>anon</code> pubblica e l'URL restano salvati nel browser.</p>
+      <h3>1. Cartella reale sul PC (cambiabile quando vuoi)</h3>
+      <p class="mut">Collega una cartella del tuo computer (ora puoi usare una cartella di test). Quando porti il gestionale in ufficio, clicca <b>Cambia cartella</b> e scegli la cartella condivisa tra i PC.</p>
+      <p><b>Stato attuale:</b> ${hasDir?`<span class="b g">${esc(localDirHandle.name)}</span>`:`<span class="b r">Nessuna cartella collegata</span>`}</p>
+      <div class="btns" style="justify-content:flex-start">
+        <button class="pri" id="fs_pick">${hasDir?'Cambia cartella sul PC':'Collega cartella sul PC'}</button>
+        ${hasDir?'<button type="button" class="dan" id="fs_disc">Scollega cartella</button>':''}
+      </div>
+      <p class="mut" style="margin-top:8px">Ogni documento caricato crea automaticamente:<br><code>TuaCartella / clienti / Cognome_Nome / Tipo_Pratica / file.jpg</code></p>
+    </div>
+    <div class="card">
+      <h3>2. Connessione Supabase (www.adilservizi.it)</h3>
+      <p class="mut">Sincronizza clienti, pratiche, appuntamenti e incassi tra tutti i PC e importa le prenotazioni dal sito web.</p>
       <form id="sbf" class="fg">
         <label class="fl w"><span>Supabase Project URL</span><input id="sb_url" placeholder="https://xxxxxxxx.supabase.co" value="${esc(db.set.sbUrl||'')}"></label>
         <label class="fl w"><span>Supabase anon public key</span><input id="sb_key" type="password" placeholder="eyJhbGciOiJIUzI1NiIs..." value="${esc(db.set.sbKey||'')}"></label>
@@ -428,39 +547,33 @@ V.cloud=()=>{
           <button class="pri">Salva configurazione</button>
           <button type="button" id="sb_pull">Scarica dati Cloud</button>
           <button type="button" id="sb_push">Invia dati al Cloud</button>
+          <button type="button" id="sb_imp">Importa appuntamenti web</button>
         </div>
       </form>
     </div>
-    <div class="card">
-      <h3>2. Appuntamenti da www.adilservizi.it</h3>
-      <p class="mut">Importa automaticamente in <b>Appuntamenti</b> le prenotazioni online effettuate dai clienti sul sito web.</p>
-      <div class="btns" style="justify-content:flex-start">
-        <button class="pri" id="sb_imp">Importa appuntamenti web</button>
-      </div>
-      <h3 style="margin-top:20px">3. Compressione automatica immagini</h3>
-      <p class="mut">Ogni foto caricata in una pratica viene ridimensionata e compressa in JPEG (max 1400px, ~150 KB) prima di essere inviata nello Storage, così il piano gratuito da 1 GB ospita oltre 6.000 documenti.</p>
-    </div>
   </div>
   <div class="card" style="margin-top:16px">
-    <h3>Cartelle automatiche per ogni Pratica</h3>
-    <p class="mut">Ogni pratica crea automaticamente il percorso: <code>clienti/Cognome_Nome/Tipo_Pratica/</code>. Puoi caricare e comprimere documenti qui sotto.</p>
+    <h3>3. Cartelle automatiche per ogni Pratica</h3>
+    <p class="mut">I file caricati o importati dal sito vengono <b>salvati solo nella tua cartella sul PC</b> (0 KB usati su Supabase Storage).</p>
     ${db.pratiche.length?`<table class="stack"><thead><tr><th>Cliente</th><th>Pratica</th><th>Percorso cartella</th><th>File</th><th>Carica documento</th></tr></thead><tbody>
     ${db.pratiche.map(p=>{const fp=praticaFolderPath(p),fls=p.files||[];return `<tr>
       <td><b>${esc(cnid(p.cliente))}</b></td>
       <td>${esc(p.tipo)}</td>
       <td><code style="font-size:12px">${esc(fp)}</code></td>
-      <td>${fls.length?fls.map(f=>f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener" class="b g">${esc(f.name)}</a>`:`<span class="b">${esc(f.name)} (${Math.round((f.size||0)/1024)}KB)</span>`).join(' '):'<span class="mut">Nessun file</span>'}</td>
+      <td>${fls.length?fls.map(f=>{const badge=(f.local?'PC':'')+(f.local&&f.cloud?'+':'')+(f.cloud?'Cloud':'');return f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener" class="b g">${esc(f.name)}${badge?' ('+badge+')':''}</a>`:`<span class="b ${f.local?'g':''}">${esc(f.name)}${badge?' ('+badge+')':''}</span>`}).join(' '):'<span class="mut">Nessun file</span>'}</td>
       <td><label><input type="file" accept="image/*,.pdf" data-up="${p.id}" hidden><button type="button" class="sm pri" onclick="this.previousElementSibling.click()">+ Carica & Comprimi</button></label></td>
     </tr>`}).join('')}</tbody></table>`:'<div class="empty">Crea prima una pratica per generare la sua cartella automatica.</div>'}
   </div>`;
 };
 L.cloud=()=>{
+  $('#fs_pick').onclick=pickLocalFolder;
+  const disc=$('#fs_disc');if(disc)disc.onclick=disconnectLocalFolder;
   $('#sbf').onsubmit=e=>{
     e.preventDefault();
     db.set.sbUrl=$('#sb_url').value.trim();
     db.set.sbKey=$('#sb_key').value.trim();
-    db.set.sbTableApp=$('#sb_tbl').value.trim()||'appuntamenti';
-    db.set.sbBucket=$('#sb_bkt').value.trim()||'documenti';
+    db.set.sbTableApp=$('#sb_tbl').value.trim()||'requests';
+    db.set.sbBucket=$('#sb_bkt').value.trim()||'client-docs';
     sbClient=null;save();render();toast('Configurazione Supabase salvata');
   };
   $('#sb_pull').onclick=syncPullCloud;
