@@ -195,6 +195,39 @@ function save(){try{localStorage.setItem(K,JSON.stringify(db));$('#stor').textCo
 
 
 let sbClient=null,sbUser=null;
+
+let sbAuthUser=null;
+async function sbCheckSession(){
+  const sb=getSB();if(!sb)return;
+  try{
+    const {data}=await sb.auth.getSession();
+    sbAuthUser=data?.session?.user||null;
+    if(S.v==='cloud')render();
+  }catch(e){}
+}
+async function sbStaffLogin(){
+  const sb=getSB();if(!sb)return toast('Configura prima Supabase');
+  const em=($('#sb_email')?.value||'').trim();
+  const pw=($('#sb_pass')?.value||'').trim();
+  if(!em||!pw)return toast('Inserisci email e password dello staff');
+  try{
+    const {data,error}=await sb.auth.signInWithPassword({email:em,password:pw});
+    if(error)throw error;
+    sbAuthUser=data.user;
+    render();
+    toast('Accesso Staff effettuato: '+sbAuthUser.email);
+  }catch(e){
+    toast('Errore login: '+(e.message||e));
+  }
+}
+async function sbStaffLogout(){
+  const sb=getSB();if(!sb)return;
+  try{await sb.auth.signOut();}catch(e){}
+  sbAuthUser=null;
+  render();
+  toast('Disconnesso dallo Staff Cloud');
+}
+
 function getSB(){
   if(!db.set.sbUrl||!db.set.sbKey||!window.supabase)return null;
   if(!sbClient||sbClient._url!==db.set.sbUrl){
@@ -520,7 +553,7 @@ V.cloud=()=>{
   const totalFiles=db.pratiche.reduce((s,p)=>s+(p.files||[]).length,0);
   return `<div class="kpis">
     <div class="kpi ${hasDir?'':'al'}"><b>${hasDir?'Collegata':'Non collegata'}</b><span>Cartella PC${hasDir?' · '+esc(localDirHandle.name):''}</span></div>
-    <div class="kpi ${hasSB?'':'al'}"><b>${hasSB?'Connesso':'Da config.'}</b><span>Supabase Cloud</span></div>
+    <div class="kpi ${sbAuthUser?'':'al'}"><b>${sbAuthUser?'Staff OK':'Login'}</b><span>Supabase Cloud</span></div>
     <div class="kpi"><b>${db.pratiche.length}</b><span>Cartelle pratiche</span></div>
     <div class="kpi"><b>${totalFiles}</b><span>Documenti registrati</span></div>
   </div>
@@ -536,8 +569,18 @@ V.cloud=()=>{
       <p class="mut" style="margin-top:8px">Ogni documento caricato crea automaticamente:<br><code>TuaCartella / clienti / Cognome_Nome / Tipo_Pratica / file.jpg</code></p>
     </div>
     <div class="card">
-      <h3>2. Connessione Supabase (www.adilservizi.it)</h3>
-      <p class="mut">Sincronizza clienti, pratiche, appuntamenti e incassi tra tutti i PC e importa le prenotazioni dal sito web.</p>
+      <h3>2. Accesso Staff & Connessione Supabase</h3>
+      <p class="mut">Accedi con la stessa email staff di <b>www.adilservizi.it</b> per importare in sicurezza gli appuntamenti e sincronizzare i dati tra i PC.</p>
+      <div style="margin-bottom:12px;padding:10px;border-radius:8px;background:var(--soft)">
+        <b>Stato Staff:</b> ${sbAuthUser?`<span class="b g">${esc(sbAuthUser.email)}</span> <button type="button" class="sm" id="sb_logout" style="margin-left:8px">Esci</button>`:`<span class="b r">Non connesso</span>`}
+      </div>
+      ${sbAuthUser?'':`<div class="fg" style="margin-bottom:12px">
+        <label class="fl"><span>Email Staff</span><input id="sb_email" type="email" placeholder="asiftarar.uroog@gmail.com"></label>
+        <label class="fl"><span>Password</span><input id="sb_pass" type="password" placeholder="••••••••"></label>
+        <div class="w btns" style="justify-content:flex-start;margin-top:0">
+          <button type="button" class="pri" id="sb_login">Accedi Staff</button>
+        </div>
+      </div>`}
       <form id="sbf" class="fg">
         <label class="fl w"><span>Supabase Project URL</span><input id="sb_url" placeholder="https://xxxxxxxx.supabase.co" value="${esc(db.set.sbUrl||'')}"></label>
         <label class="fl w"><span>Supabase anon public key</span><input id="sb_key" type="password" placeholder="eyJhbGciOiJIUzI1NiIs..." value="${esc(db.set.sbKey||'')}"></label>
@@ -567,6 +610,8 @@ V.cloud=()=>{
 };
 L.cloud=()=>{
   $('#fs_pick').onclick=pickLocalFolder;
+  const lg=$('#sb_login');if(lg)lg.onclick=sbStaffLogin;
+  const lo=$('#sb_logout');if(lo)lo.onclick=sbStaffLogout;
   const disc=$('#fs_disc');if(disc)disc.onclick=disconnectLocalFolder;
   $('#sbf').onsubmit=e=>{
     e.preventDefault();
@@ -672,7 +717,7 @@ qr.addEventListener('click',()=>{q.value='';qr.hidden=true});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.some(v=>v[0]===h)&&h!==S.v){S.v=h;render()}});
 
 load();const h0=location.hash.slice(1);if(VIEWS.some(v=>v[0]===h0))S.v=h0;
-render();save();if(!canStore)toast('Attenzione: questo browser non salva i dati. Usa il file sul computer.');
+render();save();sbCheckSession();if(!canStore)toast('Attenzione: questo browser non salva i dati. Usa il file sul computer.');
 }
 </script>
 </body>
