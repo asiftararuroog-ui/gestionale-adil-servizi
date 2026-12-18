@@ -321,6 +321,49 @@ async function saveFileToLocalDir(folderPath,filename,blob){
 }
 idbGetDir().then(h=>{if(h){localDirHandle=h;if(S.v==='cloud')render();}});
 
+async function syncAllFilesToLocalPC(){
+  if(!localDirHandle)localDirHandle=await idbGetDir();
+  if(!localDirHandle)return toast('Collega prima la cartella sul PC (es. app test)');
+  const ok=await ensureLocalPerm(localDirHandle);
+  if(!ok)return toast('Permesso negato dal browser: clicca "Cambia cartella sul PC" e consenti la scrittura.');
+  let foldersCreated=0,saved=0,failed=0;
+  for(const p of db.pratiche){
+    const folder=praticaFolderPath(p);
+    try{
+      const parts=folder.split('/').filter(Boolean);
+      let dir=localDirHandle;
+      for(const part of parts){dir=await dir.getDirectoryHandle(part,{create:true});}
+      foldersCreated++;
+      for(const f of (p.files||[])){
+        if(f.local)continue;
+        if(!f.url){continue;}
+        try{
+          const resp=await fetch(f.url);
+          if(!resp.ok)throw new Error('HTTP '+resp.status);
+          const blob=await resp.blob();
+          const fname=slugFolder(f.name.replace(/\.\w+$/,''))+'.'+(f.name.split('.').pop()||'jpg');
+          const fh=await dir.getFileHandle(fname,{create:true});
+          const w=await fh.createWritable();
+          await w.write(blob);
+          await w.close();
+          f.local=true;
+          saved++;
+        }catch(err){
+          failed++;
+          console.warn('Download fallito per',f.name,err);
+        }
+      }
+    }catch(err){
+      console.warn('Errore creazione cartella',folder,err);
+    }
+  }
+  save();render();
+  let msg=`Create/verificate ${foldersCreated} cartelle sul PC`;
+  if(saved)msg+=` · Salvati ${saved} file`;
+  if(failed)msg+=` · ${failed} file non scaricabili (manca link pubblico o CORS)`;
+  toast(msg);
+}
+
 async function compressImage(file,maxW=1400,quality=0.72){
   if(!file.type.startsWith('image/'))return file;
   return new Promise(res=>{
@@ -615,7 +658,7 @@ V.cloud=()=>{
       <p><b>Stato attuale:</b> ${hasDir?`<span class="b g">${esc(localDirHandle.name)}</span>`:`<span class="b r">Nessuna cartella collegata</span>`}</p>
       <div class="btns" style="justify-content:flex-start">
         <button class="pri" id="fs_pick">${hasDir?'Cambia cartella sul PC':'Collega cartella sul PC'}</button>
-        ${hasDir?'<button type="button" class="dan" id="fs_disc">Scollega cartella</button>':''}
+        ${hasDir?'<button type="button" id="fs_sync">Sincronizza cartelle e file sul PC</button><button type="button" class="dan" id="fs_disc">Scollega cartella</button>':''}
       </div>
       <p class="mut" style="margin-top:8px">Ogni documento caricato crea automaticamente:<br><code>TuaCartella / Nome_Servizio / Cognome_Nome / file.jpg</code></p>
     </div>
@@ -696,6 +739,7 @@ L.cloud=()=>{
   const lg=$('#sb_login');if(lg)lg.onclick=sbStaffLogin;
   const lo=$('#sb_logout');if(lo)lo.onclick=sbStaffLogout;
   const disc=$('#fs_disc');if(disc)disc.onclick=disconnectLocalFolder;
+  const sy=$('#fs_sync');if(sy)sy.onclick=syncAllFilesToLocalPC;
   $('#sbf').onsubmit=e=>{
     e.preventDefault();
     db.set.sbUrl=$('#sb_url').value.trim();
