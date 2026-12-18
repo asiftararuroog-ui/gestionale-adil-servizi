@@ -321,12 +321,18 @@ async function saveFileToLocalDir(folderPath,filename,blob){
 }
 idbGetDir().then(h=>{if(h){localDirHandle=h;if(S.v==='cloud')render();}});
 
+async function dataUrlToBlob(dataUrl){
+  const res=await fetch(dataUrl);
+  return await res.blob();
+}
 async function syncAllFilesToLocalPC(){
   if(!localDirHandle)localDirHandle=await idbGetDir();
   if(!localDirHandle)return toast('Collega prima la cartella sul PC (es. app test)');
   const ok=await ensureLocalPerm(localDirHandle);
   if(!ok)return toast('Permesso negato dal browser: clicca "Cambia cartella sul PC" e consenti la scrittura.');
   let foldersCreated=0,saved=0,failed=0;
+  const sb=getSB();
+  const bucket=(db.set.sbBucket||'client-docs').trim();
   for(const p of db.pratiche){
     const folder=praticaFolderPath(p);
     try{
@@ -334,13 +340,47 @@ async function syncAllFilesToLocalPC(){
       let dir=localDirHandle;
       for(const part of parts){dir=await dir.getDirectoryHandle(part,{create:true});}
       foldersCreated++;
+      // Find matching appointment webFiles as fallback source
+      const linkedApp=db.app.find(a=>a.cliente===p.cliente&&Array.isArray(a.webFiles)&&a.webFiles.length);
+      const fallbackFiles=linkedApp?linkedApp.webFiles:[];
       for(const f of (p.files||[])){
         if(f.local)continue;
-        if(!f.url){continue;}
+        let fUrl=f.url||'';
+        if(!fUrl&&fallbackFiles.length){
+          const m=fallbackFiles.find(wf=>{
+            const wn=typeof wf==='string'?decodeURIComponent(wf.split('/').pop().split('?')[0]||''):(wf.name||'');
+            return wn===f.name;
+          });
+          if(m)fUrl=typeof m==='string'?m:(m.url||m.publicUrl||m.dataUrl||m.data||'');
+        }
+        if(!fUrl&&sb&&f.name){
+          try{
+            const {data:dl}=await sb.storage.from(bucket).download(f.name);
+            if(dl){
+              const fname=slugFolder(f.name.replace(/\.\w+$/,''))+'.'+(f.name.split('.').pop()||'jpg');
+              const fh=await dir.getFileHandle(fname,{create:true});
+              const w=await fh.createWritable();
+              await w.write(dl);await w.close();
+              f.local=true;saved++;continue;
+            }
+          }catch(e){}
+        }
+        if(!fUrl){failed++;continue;}
         try{
-          const resp=await fetch(f.url);
-          if(!resp.ok)throw new Error('HTTP '+resp.status);
-          const blob=await resp.blob();
+          let blob;
+          if(fUrl.startsWith('data:')){
+            blob=await dataUrlToBlob(fUrl);
+          }else if(fUrl.startsWith('http')){
+            const resp=await fetch(fUrl);
+            if(!resp.ok)throw new Error('HTTP '+resp.status);
+            blob=await resp.blob();
+          }else if(sb){
+            const {data:dl,error}=await sb.storage.from(bucket).download(fUrl.replace(/^\//,''));
+            if(error||!dl)throw error||new Error('Storage download vuoto');
+            blob=dl;
+          }else{
+            throw new Error('URL non valido');
+          }
           const fname=slugFolder(f.name.replace(/\.\w+$/,''))+'.'+(f.name.split('.').pop()||'jpg');
           const fh=await dir.getFileHandle(fname,{create:true});
           const w=await fh.createWritable();
@@ -358,9 +398,9 @@ async function syncAllFilesToLocalPC(){
     }
   }
   save();render();
-  let msg=`Create/verificate ${foldersCreated} cartelle sul PC`;
-  if(saved)msg+=` · Salvati ${saved} file`;
-  if(failed)msg+=` · ${failed} file non scaricabili (manca link pubblico o CORS)`;
+  let msg=`Verificate ${foldersCreated} cartelle sul PC`;
+  if(saved)msg+=` · Salvati ${saved} file!`;
+  if(failed)msg+=` · ${failed} file senza link/permesso`;
   toast(msg);
 }
 
@@ -485,7 +525,7 @@ async function importWebAppuntamenti(silent=false){
             }
           }catch(e){console.warn('Download allegato fallito:',origName,e);}
         }
-        pra.files.push({name:origName,path:`${folder}/${origName}`,url:fUrl.startsWith('http')?fUrl:'',ts:today(),cloud:true,local:savedLocal});
+        pra.files.push({name:origName,path:`${folder}/${origName}`,url:fUrl||'',ts:today(),cloud:true,local:savedLocal});
       }
 
       db.app.push({
