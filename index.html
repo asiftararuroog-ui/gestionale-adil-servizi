@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0a2540">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href='data:application/manifest+json,{"name":"Gestionale Adil Servizi","short_name":"Adil CAF","start_url":"./","display":"standalone","background_color":"#0a2540","theme_color":"#0a2540","icons":[{"src":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjMyIiBmaWxsPSIjMGEyNTQwIi8+PHRleHQgeD0iOTYiIHk9IjEyNSIgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iOTAiIGZvbnQtd2VpZ2h0PSJib2xkIiBmaWxsPSIjOGZkM2ZmIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5BUzwvdGV4dD48L3N2Zz4=","sizes":"192x192","type":"image/svg+xml"}]}'>
+<link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22Gestionale%20Adil%20Servizi%22%2C%22short_name%22%3A%22Adil%20CAF%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230a2540%22%2C%22theme_color%22%3A%22%230a2540%22%7D">
 
 <meta name="claude:search" content="Gestionale interno per operatori di un ufficio CAF e patronato: anagrafica clienti, pratiche con stato e checklist documenti, appuntamenti, cassa con ricevute, cose da fare, messaggi WhatsApp pronti e strumenti come verifica codice fiscale e calcolo reddito. Pannello di amministrazione con menu laterale blu scuro, schede e tabelle. Simile a un piccolo CRM o software gestionale da ufficio.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -231,6 +231,27 @@ async function sbStaffLogin(){
     toast('Accesso Staff effettuato: '+sbAuthUser.email);
   }catch(e){
     toast('Errore login: '+(e.message||e));
+  }
+}
+function currentOpName(){
+  if(!sbAuthUser||!sbAuthUser.email)return '';
+  const em=sbAuthUser.email.toLowerCase();
+  const hit=(db.set.ops||[]).find(o=>em.includes(o.toLowerCase()));
+  return hit||'';
+}
+async function sbSyncPraticaStatus(p){
+  const sb=getSB();
+  if(!sb||!sbAuthUser||!p||!p.prot)return;
+  const tbl=(db.set.sbTableApp||'requests').trim();
+  const revMap={'Da iniziare':'Nuova','Attesa documenti':'In Lavorazione','In lavorazione':'In Lavorazione','Inviata':'Completata','Completata':'Completata','Annullata':'Annullata'};
+  const webStato=revMap[p.stato]||'In Lavorazione';
+  try{
+    const {error}=await sb.from(tbl).update({stato:webStato}).eq('codice_pratica',p.prot);
+    if(error)throw error;
+    toast(`Stato aggiornato anche su www.adilservizi.it (${webStato})`);
+  }catch(e){
+    console.warn('Sync stato web fallito:',e);
+    toast('Errore aggiornamento stato sul sito: '+(e.message||e));
   }
 }
 async function sbStaffLogout(){
@@ -860,7 +881,7 @@ else if(t==='op')i=sel(['',...db.set.ops],v);
 else if(t==='pratica')i=sel([['','—'],...db.pratiche.map(p=>[p.id,cnid(p.cliente)+' – '+p.tipo])],v);
 else i=`<input id="${id}" type="${t==='cf'?'text':t}" value="${esc(v)}"${t==='number'?' step="0.01" min="0"':''}${t==='cf'?' maxlength="16" style="text-transform:uppercase"':''}>`;
 return `<label class="fl${t==='area'?' w':''}"><span>${esc(l)}${req?' *':''}</span>${i}<em id="e_${k}"></em></label>`}
-const DEF={pratiche:()=>({stato:'Da iniziare',prio:'Normale',apertura:today()}),app:()=>({data:today(),esito:'Da fare'}),cassa:()=>({data:today(),metodo:'Contanti'})};
+const DEF={pratiche:()=>({stato:'Da iniziare',prio:'Normale',op:currentOpName(),apertura:today()}),app:()=>({data:today(),op:currentOpName(),esito:'Da fare'}),cassa:()=>({data:today(),op:currentOpName(),metodo:'Contanti'})};
 function openForm(ent,id,pre){const it=id?db[ent].find(x=>x.id===id):Object.assign(DEF[ent]?DEF[ent]():{},pre||{});if(!it)return;
 modal(`<h2>${id?'Modifica':'Nuovo'} ${TIT[ent]}</h2><form id="fm" class="fg" novalidate>${F[ent].map(f=>field(f,it[f[0]])).join('')}${ent==='pratiche'?'<div class="w" id="ck"></div>':''}<div class="w btns"><button type="button" data-a="close">Annulla</button><button class="pri">Salva</button></div></form>`);
 if(ent==='pratiche'){const draw=ch=>{const t=tipi().find(x=>x.n===$('#f_tipo').value),d=t?t.docs:[];$('#ck').innerHTML=d.length?`<fieldset><legend>Documenti ricevuti</legend>${d.map(x=>`<label class="ck"><input type="checkbox" data-doc="${esc(x)}"${ch[x]?' checked':''}> ${esc(x)}</label>`).join('')}</fieldset>`:''};draw(it.docs||{});$('#f_tipo').onchange=()=>{const c={};document.querySelectorAll('[data-doc]').forEach(b=>{if(b.checked)c[b.dataset.doc]=1});draw(c)}}
@@ -873,7 +894,7 @@ if(t==='cf'&&v){const r=cfCheck(v);if(!r.ok){$('#e_'+k).textContent=r.why;bad=tr
 if(ent==='app'&&!o.cliente&&!o.libero){$('#e_libero').textContent='Scegli un cliente o scrivi un nome';bad=true}
 if(bad)return toast('Controlla i campi in rosso');
 if(ent==='pratiche'){o.docs={};document.querySelectorAll('[data-doc]').forEach(b=>{if(b.checked)o.docs[b.dataset.doc]=1})}
-if(id)Object.assign(it,o);else{const n={id:uid(),creato:new Date().toISOString(),...o};if(ent==='cassa'){const y=(o.data||today()).slice(0,4);n.n=1+Math.max(0,...db.cassa.filter(c=>(c.data||'').startsWith(y)).map(c=>+c.n||0))}db[ent].push(n)}
+if(id){Object.assign(it,o);if(ent==='pratiche')sbSyncPraticaStatus(it);}else{const n={id:uid(),creato:new Date().toISOString(),...o};if(ent==='cassa'){const y=(o.data||today()).slice(0,4);n.n=1+Math.max(0,...db.cassa.filter(c=>(c.data||'').startsWith(y)).map(c=>+c.n||0))}db[ent].push(n)}
 save();closeM();render();toast('Salvato')}}
 
 function scheda(id){const c=cget(id);if(!c)return;const pr=db.pratiche.filter(p=>p.cliente===id),ks=db.cassa.filter(k=>k.cliente===id),ap=db.app.filter(a=>a.cliente===id).sort(by('data')).reverse();
@@ -917,7 +938,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeM()});
 document.addEventListener('input',e=>{const f=e.target.dataset.f;if(f){S[f]=e.target.type==='checkbox'?e.target.checked:e.target.value;L[S.v]&&L[S.v]()}const w=e.target.dataset.w;if(w){S[w]=e.target.value;render()}});
 document.addEventListener('change',e=>{const t=e.target,c=t.dataset.c;if(!c)return;
-if(c==='stato'){const p=pget(t.dataset.id);p.stato=t.value;save();nav();toast('Stato aggiornato: '+t.value);if(['Completata','Inviata'].includes(t.value)&&cget(p.cliente)?.tel)setTimeout(()=>{const tb=$('#toast');tb.innerHTML=`Avvisare ${esc(cnid(p.cliente))}? <button id="avv">Scrivi su WhatsApp</button>`;tb.hidden=false;$('#avv').onclick=()=>{tb.hidden=true;ACT.wa(p.cliente,null,{dataset:{p:p.id}})}},400)}
+if(c==='stato'){const p=pget(t.dataset.id);p.stato=t.value;save();nav();toast('Stato aggiornato: '+t.value);sbSyncPraticaStatus(p);if(['Completata','Inviata'].includes(t.value)&&cget(p.cliente)?.tel)setTimeout(()=>{const tb=$('#toast');tb.innerHTML=`Avvisare ${esc(cnid(p.cliente))}? <button id="avv">Scrivi su WhatsApp</button>`;tb.hidden=false;$('#avv').onclick=()=>{tb.hidden=true;ACT.wa(p.cliente,null,{dataset:{p:p.id}})}},400)}
 if(c==='esito'){const a=db.app.find(x=>x.id===t.dataset.id);a.esito=t.value;save();nav();toast('Esito salvato')}
 if(c==='todo'){const x=db.todo.find(z=>z.id===t.dataset.id);x.fatto=t.checked;save();setTimeout(render,250)}});
 const q=$('#q'),qr=$('#qres');
