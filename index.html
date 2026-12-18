@@ -406,7 +406,7 @@ async function syncAllFilesToLocalPC(){
           });
           if(m)fUrl=typeof m==='string'?m:(m.url||m.publicUrl||m.dataUrl||m.data||'');
         }
-        let blob=null;
+        let blob=null,usedPath='';
         try{
           if(fUrl&&fUrl.startsWith('data:')){
             blob=await dataUrlToBlob(fUrl);
@@ -415,12 +415,13 @@ async function syncAllFilesToLocalPC(){
             if(resp.ok)blob=await resp.blob();
           }
           if(!blob&&sb&&fUrl&&!fUrl.startsWith('http')&&!fUrl.startsWith('data:')){
-            const {data:dl,error}=await sb.storage.from(bucket).download(fUrl.replace(/^\//,''));
-            if(!error&&dl)blob=dl;
+            const cleanPath=fUrl.replace(/^\//,'');
+            const {data:dl,error}=await sb.storage.from(bucket).download(cleanPath);
+            if(!error&&dl){blob=dl;usedPath=cleanPath;}
           }
           if(!blob&&sb&&f.name){
             const res=await sbDownloadWithFallback(sb,bucket,codice,f.name);
-            if(res&&res.blob)blob=res.blob;
+            if(res&&res.blob){blob=res.blob;usedPath=res.path||'';}
           }
           if(!blob)throw new Error('File non trovato in Storage');
           const fname=slugFolder(f.name.replace(/\.\w+$/,''))+'.'+(f.name.split('.').pop()||'jpg');
@@ -430,6 +431,7 @@ async function syncAllFilesToLocalPC(){
           await w.close();
           f.local=true;
           saved++;
+          if(usedPath)f.sbPath=usedPath;
         }catch(err){
           failed++;
           console.warn('Download fallito per',f.name,'(codice:',codice,')',err);
@@ -451,9 +453,10 @@ async function syncAllFilesToLocalPC(){
                 const w=await fh.createWritable();
                 await w.write(dl);await w.close();
                 p.files=p.files||[];
+                const fullSbPath=`${codice}/${sub}/${item.name}`;
                 const existing=p.files.find(x=>x.name===item.name);
-                if(existing)existing.local=true;
-                else p.files.push({name:item.name,path:`${folder}/${item.name}`,url:'',ts:today(),cloud:true,local:true});
+                if(existing){existing.local=true;existing.sbPath=fullSbPath;}
+                else p.files.push({name:item.name,path:`${folder}/${item.name}`,sbPath:fullSbPath,url:'',ts:today(),cloud:true,local:true});
                 saved++;
               }
             }
@@ -469,6 +472,48 @@ async function syncAllFilesToLocalPC(){
   if(saved)msg+=` · Salvati ${saved} file!`;
   if(failed)msg+=` · ${failed} file senza link/permesso`;
   toast(msg);
+}
+
+async function deleteSyncedFilesFromSupabase(){
+  const sb=getSB();
+  if(!sb)return toast('Configura prima Supabase');
+  if(!sbAuthUser)return toast('Accedi prima come Staff per eliminare file dal server');
+  const bucket=(db.set.sbBucket||'client-docs').trim();
+  const toDelete=[];
+  for(const p of db.pratiche){
+    const codice=(p.prot||'').trim();
+    for(const f of (p.files||[])){
+      if(f.local&&f.cloud){
+        let path=f.sbPath||'';
+        if(!path&&f.url&&!f.url.startsWith('http')&&!f.url.startsWith('data:'))path=f.url.replace(/^\//,'');
+        if(!path&&codice&&f.name)path=`${codice}/docs/${f.name}`;
+        if(path)toDelete.push({f,path});
+      }
+    }
+  }
+  if(!toDelete.length)return toast('Nessun file da eliminare: tutti i file salvati sul PC sono già stati rimossi dal server.');
+  ask(`Vuoi eliminare dal server Supabase <b>${toDelete.length} file</b> che hai già salvato sul PC? Assicurati di averli controllati nella tua cartella prima di procedere.`,async()=>{
+    let removed=0,errCount=0;
+    for(const item of toDelete){
+      try{
+        const {error}=await sb.storage.from(bucket).remove([item.path]);
+        if(!error){
+          item.f.cloud=false;
+          removed++;
+        }else{
+          errCount++;
+          console.warn('Errore rimozione da Supabase:',item.path,error);
+        }
+      }catch(e){
+        errCount++;
+        console.warn('Errore rimozione da Supabase:',item.path,e);
+      }
+    }
+    save();render();
+    let msg=`Eliminati ${removed} file dal server Supabase`;
+    if(errCount)msg+=` · ${errCount} errori (controlla Console / policy DELETE)`;
+    toast(msg);
+  },'Elimina dal server');
 }
 
 async function compressImage(file,maxW=1400,quality=0.72){
@@ -765,9 +810,9 @@ V.cloud=()=>{
       <p><b>Stato attuale:</b> ${hasDir?`<span class="b g">${esc(localDirHandle.name)}</span>`:`<span class="b r">Nessuna cartella collegata</span>`}</p>
       <div class="btns" style="justify-content:flex-start">
         <button class="pri" id="fs_pick">${hasDir?'Cambia cartella sul PC':'Collega cartella sul PC'}</button>
-        ${hasDir?'<button type="button" id="fs_sync">Sincronizza cartelle e file sul PC</button><button type="button" class="dan" id="fs_disc">Scollega cartella</button>':''}
+        ${hasDir?'<button type="button" id="fs_sync">Sincronizza cartelle e file sul PC</button><button type="button" class="dan" id="fs_del_sb">Controlla ed elimina file dal server</button><button type="button" class="dan" id="fs_disc">Scollega cartella</button>':''}
       </div>
-      <p class="mut" style="margin-top:8px">Ogni documento caricato crea automaticamente:<br><code>TuaCartella / Nome_Servizio / Cognome_Nome / file.jpg</code></p>
+      <p class="mut" style="margin-top:8px">Ogni documento caricato crea automaticamente:<br><code>TuaCartella / Nome_Servizio / Cognome_Nome / file.jpg</code><br>Prima salva e controlla i file sul PC, poi usa <b>Controlla ed elimina file dal server</b> per liberare spazio su Supabase.</p>
     </div>
     <div class="card">
       <h3>2. Accesso Staff & Connessione Supabase</h3>
@@ -847,6 +892,7 @@ L.cloud=()=>{
   const lo=$('#sb_logout');if(lo)lo.onclick=sbStaffLogout;
   const disc=$('#fs_disc');if(disc)disc.onclick=disconnectLocalFolder;
   const sy=$('#fs_sync');if(sy)sy.onclick=syncAllFilesToLocalPC;
+  const dsb=$('#fs_del_sb');if(dsb)dsb.onclick=deleteSyncedFilesFromSupabase;
   $('#sbf').onsubmit=e=>{
     e.preventDefault();
     db.set.sbUrl=$('#sb_url').value.trim();
