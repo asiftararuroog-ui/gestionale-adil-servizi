@@ -325,6 +325,38 @@ async function dataUrlToBlob(dataUrl){
   const res=await fetch(dataUrl);
   return await res.blob();
 }
+async function sbDownloadWithFallback(sb,bucket,codice,fname){
+  const paths=[];
+  if(codice){
+    paths.push(`${codice}/docs/${fname}`);
+    paths.push(`${codice}/receipt/${fname}`);
+  }
+  paths.push(fname);
+  for(const path of paths){
+    try{
+      const {data:dl,error}=await sb.storage.from(bucket).download(path);
+      if(!error&&dl)return {blob:dl,path};
+    }catch(e){}
+  }
+  // Fallback: list files inside <codice>/docs and <codice>/receipt and match by name
+  if(codice){
+    for(const sub of ['docs','receipt']){
+      try{
+        const {data:list}=await sb.storage.from(bucket).list(`${codice}/${sub}`);
+        if(list&&list.length){
+          const hit=list.find(x=>x.name===fname||x.name.endsWith(fname)||x.name.toLowerCase().includes(fname.toLowerCase()));
+          if(hit){
+            const full=`${codice}/${sub}/${hit.name}`;
+            const {data:dl,error}=await sb.storage.from(bucket).download(full);
+            if(!error&&dl)return {blob:dl,path:full};
+          }
+        }
+      }catch(e){}
+    }
+  }
+  return null;
+}
+
 async function syncAllFilesToLocalPC(){
   if(!localDirHandle)localDirHandle=await idbGetDir();
   if(!localDirHandle)return toast('Collega prima la cartella sul PC (es. app test)');
@@ -335,12 +367,12 @@ async function syncAllFilesToLocalPC(){
   const bucket=(db.set.sbBucket||'client-docs').trim();
   for(const p of db.pratiche){
     const folder=praticaFolderPath(p);
+    const codice=(p.prot||'').trim();
     try{
       const parts=folder.split('/').filter(Boolean);
       let dir=localDirHandle;
       for(const part of parts){dir=await dir.getDirectoryHandle(part,{create:true});}
       foldersCreated++;
-      // Find matching appointment webFiles as fallback source
       const linkedApp=db.app.find(a=>a.cliente===p.cliente&&Array.isArray(a.webFiles)&&a.webFiles.length);
       const fallbackFiles=linkedApp?linkedApp.webFiles:[];
       for(const f of (p.files||[])){
@@ -353,34 +385,23 @@ async function syncAllFilesToLocalPC(){
           });
           if(m)fUrl=typeof m==='string'?m:(m.url||m.publicUrl||m.dataUrl||m.data||'');
         }
-        if(!fUrl&&sb&&f.name){
-          try{
-            const {data:dl}=await sb.storage.from(bucket).download(f.name);
-            if(dl){
-              const fname=slugFolder(f.name.replace(/\.\w+$/,''))+'.'+(f.name.split('.').pop()||'jpg');
-              const fh=await dir.getFileHandle(fname,{create:true});
-              const w=await fh.createWritable();
-              await w.write(dl);await w.close();
-              f.local=true;saved++;continue;
-            }
-          }catch(e){}
-        }
-        if(!fUrl){failed++;continue;}
+        let blob=null;
         try{
-          let blob;
-          if(fUrl.startsWith('data:')){
+          if(fUrl&&fUrl.startsWith('data:')){
             blob=await dataUrlToBlob(fUrl);
-          }else if(fUrl.startsWith('http')){
+          }else if(fUrl&&fUrl.startsWith('http')){
             const resp=await fetch(fUrl);
-            if(!resp.ok)throw new Error('HTTP '+resp.status);
-            blob=await resp.blob();
-          }else if(sb){
-            const {data:dl,error}=await sb.storage.from(bucket).download(fUrl.replace(/^\//,''));
-            if(error||!dl)throw error||new Error('Storage download vuoto');
-            blob=dl;
-          }else{
-            throw new Error('URL non valido');
+            if(resp.ok)blob=await resp.blob();
           }
+          if(!blob&&sb&&fUrl&&!fUrl.startsWith('http')&&!fUrl.startsWith('data:')){
+            const {data:dl,error}=await sb.storage.from(bucket).download(fUrl.replace(/^\//,''));
+            if(!error&&dl)blob=dl;
+          }
+          if(!blob&&sb&&f.name){
+            const res=await sbDownloadWithFallback(sb,bucket,codice,f.name);
+            if(res&&res.blob)blob=res.blob;
+          }
+          if(!blob)throw new Error('File non trovato in Storage');
           const fname=slugFolder(f.name.replace(/\.\w+$/,''))+'.'+(f.name.split('.').pop()||'jpg');
           const fh=await dir.getFileHandle(fname,{create:true});
           const w=await fh.createWritable();
@@ -390,7 +411,32 @@ async function syncAllFilesToLocalPC(){
           saved++;
         }catch(err){
           failed++;
-          console.warn('Download fallito per',f.name,err);
+          console.warn('Download fallito per',f.name,'(codice:',codice,')',err);
+        }
+      }
+      // Also pull any extra files from <codice>/docs and <codice>/receipt if pratica has prot
+      if(sb&&codice){
+        for(const sub of ['docs','receipt']){
+          try{
+            const {data:list}=await sb.storage.from(bucket).list(`${codice}/${sub}`);
+            if(!list)continue;
+            for(const item of list){
+              if(!item.name||item.name==='.emptyFolderPlaceholder')continue;
+              if((p.files||[]).some(x=>x.local&&x.name===item.name))continue;
+              const {data:dl,error}=await sb.storage.from(bucket).download(`${codice}/${sub}/${item.name}`);
+              if(!error&&dl){
+                const fname=slugFolder(item.name.replace(/\.\w+$/,''))+'.'+(item.name.split('.').pop()||'jpg');
+                const fh=await dir.getFileHandle(fname,{create:true});
+                const w=await fh.createWritable();
+                await w.write(dl);await w.close();
+                p.files=p.files||[];
+                const existing=p.files.find(x=>x.name===item.name);
+                if(existing)existing.local=true;
+                else p.files.push({name:item.name,path:`${folder}/${item.name}`,url:'',ts:today(),cloud:true,local:true});
+                saved++;
+              }
+            }
+          }catch(e){}
         }
       }
     }catch(err){
